@@ -92,6 +92,8 @@ func _ready() -> void:
 	audio = AudioReactor.new()
 	audio.bind(self)
 	manager.audio_reactor = audio
+	# Let the scene's beat-bloom pulse read the same reactor (beat drives glow).
+	scene_env.audio_reactor = audio
 
 	# Skeleton auto-bind — one influence per named OptiTrack skeleton bone, the
 	# skeleton counterpart to InfluenceController.auto_bind_rigid_bodies. Off by
@@ -112,6 +114,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_fps_label.text = "FPS  %d" % Engine.get_frames_per_second()
 	audio.update(delta)
+	scene_env.update(delta)   # beat-bloom pulse (reads the fresh beat from audio.update)
 	render_scale.update(delta)
 	skel_bind.update()
 	two_hand.update(delta)

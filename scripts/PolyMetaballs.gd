@@ -36,6 +36,11 @@ const MAX_INFLUENCES := 8
 ## trajectory history in InfluenceController) for a comet / smear tail. 0 = round
 ## blobs; higher = longer tails. No-op on a still influence (zero motion).
 @export_range(0.0, 4.0) var motion_stretch: float = 0.0: set = set_motion_stretch
+## On each AudioReactor beat, momentarily add this to `smoothness` so the blobs throb
+## to the beat (the smin blend widens then decays). 0 = off; applied per-frame in
+## _process straight to the shader without touching the stored `smoothness`. No-op
+## with no audio (beat is 0). Mirrors PolyParticles.brightness_audio_amount.
+@export_range(0.0, 4.0) var beat_smoothness_amount: float = 0.0
 
 @export_group("Quality")
 ## Max sphere-tracing steps per pixel — the primary GPU cost. Sphere tracing leaps
@@ -66,9 +71,25 @@ const MAX_INFLUENCES := 8
 @export_range(0.0, 1.0) var translucency: float = 0.0: set = set_translucency
 
 var _mat: ShaderMaterial
+## Wired by VisualizationManager._register(); null in the editor / before setup, in
+## which case the beat modulation is simply a no-op.
+var audio_reactor: AudioReactor
 
 func _ready() -> void:
 	_ensure_setup()
+	set_process(true)
+
+## Pulse the smin blend width to the beat, straight into the shader uniform each
+## frame — the stored `smoothness` is never touched, and `beat` is 0 whenever no band
+## is picked or the reactor is off/silent, so this is a no-op (pushes the base value
+## back) with no audio present. Mirrors PolyParticles._apply_audio_modulation.
+func _process(_delta: float) -> void:
+	if _mat == null:
+		return
+	var beat := 0.0
+	if audio_reactor != null and audio_reactor.enabled:
+		beat = audio_reactor.beat
+	_mat.set_shader_parameter("u_smoothness", smoothness + beat * beat_smoothness_amount)
 
 func _ensure_setup() -> void:
 	if _mat == null:
@@ -246,6 +267,8 @@ func get_param_schema() -> Array:
 				"hint": "Merge blend — higher fuses nearby blobs into rounder, more liquid joins"},
 			{"name": "motion_stretch", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05,
 				"hint": "Elongate each blob along its influence's recent path (comet tail); 0 = round"},
+			{"name": "beat_smoothness_amount", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05,
+				"hint": "Throb the blend width on each AudioReactor beat (0 = off; needs audio enabled in the Global tab)"},
 		]},
 		{"title": "Quality", "props": [
 			{"name": "quality", "type": "int", "min": 16, "max": 256, "step": 8,

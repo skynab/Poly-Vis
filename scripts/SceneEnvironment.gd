@@ -43,6 +43,10 @@ var skybox_path: String = "": set = set_skybox_path
 var bloom_enabled: bool = false: set = set_bloom_enabled
 ## Glow intensity; particle_brightness drives pixels above the HDR threshold.
 var bloom_intensity: float = 0.8: set = set_bloom_intensity
+## On each AudioReactor beat, momentarily add this to the glow intensity so the scene
+## flashes to the beat. 0 = off; applied per-frame in update() straight to the live
+## Environment without touching the stored bloom_intensity (no-op with no audio).
+var beat_bloom_amount: float = 0.0
 ## Master volumetric-fog toggle — a light-scattering haze filling the scene
 ## (Forward+ only). Reads best on the dark LED-wall backdrops. Off by default.
 var fog_enabled: bool = false: set = set_fog_enabled
@@ -77,6 +81,8 @@ var _pano_mat: PanoramaSkyMaterial
 var _skybox_loaded_path: String = ""  # cache so _apply() doesn't reload from disk
 var _host: Node          # scene-tree node that hosts the skybox FileDialog
 var _file_dlg: FileDialog
+## Wired by Main; null until then, in which case the beat modulation is a no-op.
+var audio_reactor: AudioReactor
 
 ## Adopt an existing Environment, syncing our props FROM it so the authored
 ## scene defaults (white background, glow off) are preserved on startup. `host` is
@@ -97,6 +103,7 @@ func bind(e: Environment, host: Node = null) -> void:
 func reset_defaults() -> void:
 	bloom_enabled = false
 	bloom_intensity = 0.8
+	beat_bloom_amount = 0.0
 	fog_enabled = false
 	fog_density = 0.03
 	fog_albedo = Color(1, 1, 1)
@@ -110,6 +117,18 @@ func reset_defaults() -> void:
 	noise_contrast = 1.2
 	skybox_path = ""
 	bg_color = Color(1, 1, 1, 1)
+
+## Called from Main._process every frame. Adds an AudioReactor beat pulse to the
+## live glow intensity, straight into the Environment — the stored bloom_intensity is
+## never touched, and `beat` is 0 when audio is off/silent, so this is a no-op (glow
+## sits at bloom_intensity) with no audio. Mirrors PolyParticles' audio-band pattern.
+func update(_delta: float) -> void:
+	if env == null or not bloom_enabled:
+		return
+	var beat := 0.0
+	if audio_reactor != null and audio_reactor.enabled:
+		beat = audio_reactor.beat
+	env.glow_intensity = bloom_intensity + beat * beat_bloom_amount
 
 func set_background_mode(v: BackgroundMode) -> void:
 	background_mode = v
@@ -321,6 +340,8 @@ func get_param_schema() -> Array:
 				"hint": "Browse for a panorama image and switch to Skybox mode"},
 			{"name": "bloom_enabled", "type": "bool"},
 			{"name": "bloom_intensity", "type": "float", "min": 0.0, "max": 8.0, "step": 0.05},
+			{"name": "beat_bloom_amount", "type": "float", "min": 0.0, "max": 8.0, "step": 0.05,
+				"hint": "Flash the glow on each AudioReactor beat (0 = off; needs audio enabled in the Global tab)"},
 		]
 	}, {
 		"title": "Fog",

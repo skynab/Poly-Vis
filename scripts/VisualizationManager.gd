@@ -123,7 +123,7 @@ func _register(obj: Node3D, select_after: bool = true) -> Node3D:
 	obj.name = "%s_%d" % [_type_label(obj), _spawn_counter]
 	# Offset each new object so they don't stack on the origin.
 	obj.position = Vector3(float(objects.size()) * 3.5, 0.0, 0.0)
-	if (obj is PolyParticles or obj is PolyBoids) and audio_reactor:
+	if (obj is PolyParticles or obj is PolyBoids or obj is PolyMetaballs) and audio_reactor:
 		obj.audio_reactor = audio_reactor
 	add_child(obj)
 	objects.append(obj)
