@@ -698,10 +698,18 @@ undoing an add lets `remove()` pick a sensible neighbor. The manager's user-faci
 `add_*`/`remove_selected` are the only callers.
 
 ### CaptureManager
-`capture(scale)` hides the UI layer, awaits one frame for a clean render, grabs
-the viewport image, optional Lanczos upscale, saves to `user://screenshot_*.png`.
+`capture(scale)` hides the UI layer (`ui_layer`, set to `$UI` — the ParameterPanel
++ FPS overlay), awaits a full `process_frame` + `RenderingServer.frame_post_draw`
+so the grabbed framebuffer is actually re-rendered UI-less (a single
+`process_frame` can grab the previous, UI-visible frame), grabs the viewport image,
+optional Lanczos upscale, saves to `user://screenshot_*.png`, then restores the UI.
 `start_recording(fps)` / `stop_recording()` write numbered PNGs to
-`user://sequence_*/frame_00000.png`.
+`user://sequence_*/frame_00000.png`; recording **hides `ui_layer` for its whole
+duration** (via `_set_ui`) so the panel/FPS overlay stay out of every frame — which
+also hides the Rec button, so recording is toggled with the **R** shortcut
+(InputManager → `ParameterPanel.toggle_recording()`) as well as the button. HudLogo
+and PostFX sit on their own CanvasLayers (not `ui_layer`), so they remain in
+captures — the logo intentionally watermarks screenshots/recordings.
 
 ### SelectionGizmo
 `MeshInstance3D` using `ImmediateMesh` to draw a glowing ring in the XZ plane

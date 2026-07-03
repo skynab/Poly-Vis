@@ -199,7 +199,7 @@ func _build_base() -> void:
 	_btn(ex_bar, "2×",      "2× upscaled screenshot", func(): _do_screenshot(2))
 	_rec_button = Button.new()
 	_rec_button.text = "● Rec"
-	_rec_button.tooltip_text = "Start/stop image-sequence recording to user://"
+	_rec_button.tooltip_text = "Start/stop image-sequence recording to user:// — the UI is hidden while recording; press R to stop"
 	_rec_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rec_button.pressed.connect(_toggle_recording)
 	ex_bar.add_child(_rec_button)
@@ -229,7 +229,7 @@ func _build_base() -> void:
 
 	# Shortcut reminder
 	var hint := Label.new()
-	hint.text = "Tab cycle · H panel · F11 fullscreen · Del remove · F focus · Space anim"
+	hint.text = "Tab cycle · H panel · F11 fullscreen · Del remove · F focus · Space anim · R record"
 	hint.add_theme_font_size_override("font_size", 9)
 	hint.modulate = Color(1, 1, 1, 0.45)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -472,6 +472,12 @@ func _open_output_folder() -> void:
 		_show_status("Opened: " + dir)
 	else:
 		_show_status("Couldn't open folder: " + dir)
+
+## Public entry point for the R keyboard shortcut (InputManager) — needed because
+## recording hides the panel (and thus the Rec button), so a shortcut must be able
+## to stop it.
+func toggle_recording() -> void:
+	_toggle_recording()
 
 func _toggle_recording() -> void:
 	if _capture == null:

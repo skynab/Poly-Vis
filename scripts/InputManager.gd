@@ -9,6 +9,7 @@ extends Node
 ##   Ctrl+S                 save composition
 ##   Tab                    cycle object selection
 ##   H                      hide / show parameter panel
+##   R                      start / stop recording (UI hidden while recording)
 ##   F11                    fullscreen clean view (hide all options)
 ##   Space                  toggle animate on selected PolyMesh
 ##   F                      focus camera on selected object
@@ -56,6 +57,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_cycle_selection()
 		KEY_H:
 			_panel.visible = not _panel.visible
+		KEY_R:
+			_panel.toggle_recording()
 		KEY_F11:
 			_panel.toggle_fullscreen()
 		KEY_SPACE:
