@@ -326,15 +326,19 @@ func _refresh_object_list() -> void:
 	if idx >= 0:
 		_obj_selector.select(idx)
 
-## A Transform section (Position XYZ) shown above the selected object's schema
-## controls. Edits the node's `position` directly — position is serialized by
-## CompositionIO on its own (not via any object's param schema), so it isn't part
-## of get_param_schema(); rendering it here gives every managed object a manual
-## XYZ field. The wide range covers off-origin layouts.
+## A Transform section (Position + Rotation XYZ) shown above the selected object's
+## schema controls. Edits the node's `position` / `rotation_degrees` directly — both
+## are serialized by CompositionIO on their own (not via any object's param schema),
+## so they aren't part of get_param_schema(); rendering them here gives every managed
+## object manual XYZ position + orientation fields. The wide position range covers
+## off-origin layouts; rotation is Euler degrees.
 func _add_transform_section(host: VBoxContainer, obj: Node3D) -> void:
 	var body := _add_section(host, "Transform")
 	_add_vector3(body, obj, {"name": "position", "min": -1000.0, "max": 1000.0,
 		"step": 0.05, "unit": "m", "hint": "World XYZ position"})
+	_add_vector3(body, obj, {"name": "rotation_degrees", "label": "Rotation",
+		"min": -360.0, "max": 360.0, "step": 1.0, "unit": "°",
+		"hint": "Orientation (Euler degrees)"})
 
 func _on_object_selected(index: int) -> void:
 	if index >= 0 and index < _manager.objects.size():
@@ -698,7 +702,7 @@ func _add_enum(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 
 func _add_vector3(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	var pname: String = prop["name"]
-	var row := _row(body, pname.capitalize(), prop.get("hint", ""))
+	var row := _row(body, prop.get("label", pname.capitalize()), prop.get("hint", ""))
 	var current: Vector3 = obj.get(pname)
 	var spins: Array[SpinBox] = []
 	var unit: String = prop.get("unit", "")
