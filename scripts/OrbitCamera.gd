@@ -54,6 +54,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_orbit(event.relative)
 		_update_transform()
 	elif event is InputEventMouseButton and event.pressed:
+		# Ignore wheel zoom when the pointer is over the UI. A ScrollContainer
+		# (the parameter panel) stops consuming wheel events once it reaches its
+		# scroll limit, so scrolling past the top/bottom would otherwise leak
+		# through to _unhandled_input and zoom the 3D view.
+		if get_viewport().gui_get_hovered_control() != null:
+			return
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			distance = clampf(distance / zoom_step, min_distance, max_distance)
 			_update_transform()

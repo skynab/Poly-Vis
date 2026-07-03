@@ -11,6 +11,21 @@ class_name ParameterPanel
 
 const PRESET_NAMES := ["Viridis", "Pink-Red-White", "Purple-Yellow", "Green-Teal",
 	"Magma", "Ice", "Sunset", "Grayscale", "Rainbow"]
+# Object types the "+ Add" dropdown offers, in display order. Each maps a menu
+# label to the VisualizationManager add_* method it calls (see VisualizationManager).
+const _ADD_TYPES := [
+	{ "label": "Mesh",        "method": "add_mesh" },
+	{ "label": "Particles",   "method": "add_particles" },
+	{ "label": "Cloth",       "method": "add_cloth" },
+	{ "label": "Trails",      "method": "add_trails" },
+	{ "label": "Metaballs",   "method": "add_metaballs" },
+	{ "label": "Strands",     "method": "add_strands" },
+	{ "label": "Boids",       "method": "add_boids" },
+	{ "label": "Voronoi",     "method": "add_voronoi" },
+	{ "label": "Light Field", "method": "add_lightfield" },
+	{ "label": "Influence",   "method": "add_influence" },
+]
+
 var PRESET_VALUES := [
 	GradientColormap.Preset.VIRIDIS,
 	GradientColormap.Preset.PINK_RED_WHITE,
@@ -137,19 +152,21 @@ func _build_base() -> void:
 	_obj_selector.item_selected.connect(_on_object_selected)
 	bar.add_child(_obj_selector)
 
-	# Add / Remove toolbar
+	# Add / Remove toolbar — a single "+ Add" dropdown lists every object type so the
+	# bar stays one row wide no matter how many types exist, next to Remove.
 	var bar2 := HBoxContainer.new()
 	_panel_body.add_child(bar2)
-	_btn(bar2, "+ Mesh", "Add a new PolyMesh", func(): _manager.add_mesh())
-	_btn(bar2, "+ Pts",  "Add a new particle system", func(): _manager.add_particles())
-	_btn(bar2, "+ Cloth", "Add a new crumpled-cloth surface", func(): _manager.add_cloth())
-	_btn(bar2, "+ Trails", "Add ribbon trails that follow influences", func(): _manager.add_trails())
-	_btn(bar2, "+ Blobs", "Add raymarched metaballs seeded from influences", func(): _manager.add_metaballs())
-	_btn(bar2, "+ Strands", "Add a combable blade/strand field", func(): _manager.add_strands())
-	_btn(bar2, "+ Boids", "Add a boid-flocking particle system", func(): _manager.add_boids())
-	_btn(bar2, "+ Voronoi", "Add a fractured Voronoi icosphere", func(): _manager.add_voronoi())
-	_btn(bar2, "+ Light Field", "Add a reactive LED pixel field", func(): _manager.add_lightfield())
-	_btn(bar2, "+ Inf",  "Add a new influence sphere", func(): _manager.add_influence())
+	var add_opt := OptionButton.new()
+	add_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_opt.tooltip_text = "Add a new object of the chosen type"
+	add_opt.add_item("+ Add…")            # index 0 — the placeholder header
+	for entry in _ADD_TYPES:
+		add_opt.add_item(entry["label"])
+	add_opt.item_selected.connect(func(i: int):
+		if i > 0:
+			_manager.call(_ADD_TYPES[i - 1]["method"])
+		add_opt.select(0))                # snap back to the header so it reads "+ Add…"
+	bar2.add_child(add_opt)
 	_btn(bar2, "Remove", "Delete the selected object  [Delete]", func(): _manager.remove_selected())
 
 	# IO toolbar: presets | save | load | duplicate
@@ -491,7 +508,7 @@ func _row(body: VBoxContainer, label_text: String, tip: String = "") -> HBoxCont
 	label.text = label_text
 	# Narrow-ish fixed column so the value-side controls (sliders, readouts, the
 	# three vector3 spin boxes) keep room and don't clip off the right edge.
-	label.custom_minimum_size = Vector2(108, 0)
+	label.custom_minimum_size = Vector2(88, 0)
 	label.clip_text = true
 	if tip:
 		label.tooltip_text = tip
@@ -551,7 +568,7 @@ func _add_number(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	slider.value = obj.get(pname)
 	row.add_child(slider)
 	var readout := Label.new()
-	readout.custom_minimum_size = Vector2(48, 0)
+	readout.custom_minimum_size = Vector2(40, 0)
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	readout.text = _fmt(obj.get(pname), is_int)
 	row.add_child(readout)
