@@ -31,8 +31,8 @@ func get_param_schema() -> Array:
 	return [{
 		"title": "Camera",
 		"props": [
-			{"name": "target", "type": "vector3"},
-			{"name": "distance", "type": "float", "min": 0.5, "max": 100.0, "step": 0.1},
+			{"name": "target", "type": "vector3", "unit": "m"},
+			{"name": "distance", "type": "float", "min": 0.5, "max": 100.0, "step": 0.1, "unit": "m"},
 			{"name": "orbit_speed", "type": "float", "min": 0.01, "max": 5.0, "step": 0.01},
 			{"name": "pan_speed", "type": "float", "min": 0.001, "max": 1.0, "step": 0.001},
 		]

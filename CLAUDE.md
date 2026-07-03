@@ -500,6 +500,16 @@ booleans and enums record immediately. Colors record on `popup_closed`. An `acti
 renders a button that calls `obj.<name>()` then refreshes the object's controls;
 it stores no value and CompositionIO skips it during (de)serialization.
 
+Any prop may carry an optional `"unit"` string. Slider rows (`float`/`int`) render
+it as a small dimmed label after the value readout (`_add_unit_label`); `int_field`
+and `vector3` set it as the SpinBox's built-in `suffix`. Purely cosmetic — like
+`hint`, CompositionIO ignores it. Units in use: `"m"` (world-space lengths,
+positions, sizes — the scene is treated as 1 unit = 1 metre), `"m/s"` (linear
+speeds), `"s"` (seconds), `"Hz"`, `"fps"`, `"px"` (screen/wall pixels). Prefer a
+real metric (`"m"`) over a bare abstract tag so the label carries information;
+leave genuinely unitless params (0–1 amounts, multipliers, spatial noise
+frequencies) untagged.
+
 `colormap_preset` (`_add_colormap`) renders an OptionButton of the nine built-in
 presets plus a trailing **"Custom…"** entry. Picking a preset assigns
 `GradientColormap.create(preset)` as before; picking Custom seeds a fresh

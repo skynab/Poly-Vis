@@ -261,8 +261,8 @@ func get_param_schema() -> Array:
 	return [
 		{"title": "Field", "props": [
 			{"name": "bounds", "type": "float", "min": 2.0, "max": 40.0, "step": 0.5,
-				"hint": "Size of the raymarch box; must contain the blobs or they clip at the faces"},
-			{"name": "blob_radius", "type": "float", "min": 0.05, "max": 6.0, "step": 0.05},
+				"unit": "m", "hint": "Size of the raymarch box; must contain the blobs or they clip at the faces"},
+			{"name": "blob_radius", "type": "float", "min": 0.05, "max": 6.0, "step": 0.05, "unit": "m"},
 			{"name": "smoothness", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05,
 				"hint": "Merge blend — higher fuses nearby blobs into rounder, more liquid joins"},
 			{"name": "motion_stretch", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05,

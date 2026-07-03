@@ -487,9 +487,9 @@ func set_influences(count: int, positions: PackedVector3Array, radii: PackedFloa
 func get_param_schema() -> Array:
 	return [
 		{"title": "Geometry", "props": [
-			{"name": "extent", "type": "float", "min": 1.0, "max": 20.0, "step": 0.1},
+			{"name": "extent", "type": "float", "min": 1.0, "max": 20.0, "step": 0.1, "unit": "m"},
 			{"name": "resolution", "type": "int", "min": 8, "max": 200, "step": 1},
-			{"name": "amplitude", "type": "float", "min": 0.0, "max": 12.0, "step": 0.05},
+			{"name": "amplitude", "type": "float", "min": 0.0, "max": 12.0, "step": 0.05, "unit": "m"},
 			{"name": "amplitude_variance", "type": "float", "min": 0.0, "max": 1.0, "step": 0.01},
 			{"name": "amplitude_variance_scale", "type": "float", "min": 0.02, "max": 1.0, "step": 0.01},
 			{"name": "frequency", "type": "float", "min": 0.02, "max": 2.0, "step": 0.01},
@@ -537,7 +537,7 @@ func get_param_schema() -> Array:
 		]},
 		{"title": "Animation", "props": [
 			{"name": "animate", "type": "bool"},
-			{"name": "anim_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01},
+			{"name": "anim_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01, "unit": "m"},
 			{"name": "anim_frequency", "type": "float", "min": 0.02, "max": 2.0, "step": 0.01},
 			{"name": "anim_speed", "type": "float", "min": 0.0, "max": 5.0, "step": 0.05},
 		]},

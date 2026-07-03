@@ -369,8 +369,8 @@ func get_param_schema() -> Array:
 		{"title": "Strands", "props": [
 			{"name": "strand_count", "type": "int", "min": 1, "max": 32, "step": 1},
 			{"name": "segments", "type": "int", "min": 2, "max": 256, "step": 1},
-			{"name": "sample_hz", "type": "float", "min": 6.0, "max": 120.0, "step": 1.0},
-			{"name": "width", "type": "float", "min": 0.01, "max": 2.0, "step": 0.01},
+			{"name": "sample_hz", "type": "float", "min": 6.0, "max": 120.0, "step": 1.0, "unit": "Hz"},
+			{"name": "width", "type": "float", "min": 0.01, "max": 2.0, "step": 0.01, "unit": "m"},
 			{"name": "spread", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05},
 			{"name": "seed", "type": "int", "min": 0, "max": 9999, "step": 1},
 		]},

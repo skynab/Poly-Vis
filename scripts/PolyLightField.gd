@@ -197,7 +197,7 @@ func get_param_schema() -> Array:
 			{"name": "grid_width", "type": "int", "min": 1, "max": 200, "step": 1},
 			{"name": "grid_height", "type": "int", "min": 1, "max": 200, "step": 1},
 			{"name": "cell_size", "type": "float", "min": 0.02, "max": 2.0, "step": 0.01,
-				"hint": "World spacing between cell centres"},
+				"unit": "m", "hint": "World spacing between cell centres"},
 			{"name": "cell_fill", "type": "float", "min": 0.1, "max": 1.0, "step": 0.01,
 				"hint": "Quad size as a fraction of the cell (lower = wider gaps)"},
 		]},

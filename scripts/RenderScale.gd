@@ -176,7 +176,7 @@ func get_param_schema() -> Array:
 			{"name": "auto_scale", "type": "bool",
 				"hint": "Automatically lower render scale to hold the target FPS (raises it back when there's headroom)."},
 			{"name": "target_fps", "type": "int", "min": 15, "max": 240, "step": 5,
-				"hint": "FPS the auto mode tries to hold."},
+				"unit": "fps", "hint": "FPS the auto mode tries to hold."},
 			{"name": "scale_status", "type": "status", "label": "Effective",
 				"interval": 0.5, "hint": "Live 3D render resolution + active upscaler"},
 		]

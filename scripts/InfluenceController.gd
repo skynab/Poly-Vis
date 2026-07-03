@@ -621,20 +621,20 @@ func get_param_schema() -> Array:
 		"title": "Gestures",
 		"props": [
 			{"name": "clap_distance", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05,
-				"hint": "Surface-gap tolerance for a clap (0 = spheres must touch; higher fires sooner)"},
+				"unit": "m", "hint": "Surface-gap tolerance for a clap (0 = spheres must touch; higher fires sooner)"},
 			{"name": "push_pull_speed", "type": "float", "min": 0.1, "max": 10.0, "step": 0.1,
-				"hint": "Camera-facing speed (units/sec) a tracked influence must exceed to push/pull"},
+				"unit": "m/s", "hint": "Camera-facing speed (units/sec) a tracked influence must exceed to push/pull"},
 			{"name": "dwell_seconds", "type": "float", "min": 0.1, "max": 10.0, "step": 0.1,
-				"hint": "How long a tracked influence must hold still to dwell"},
+				"unit": "s", "hint": "How long a tracked influence must hold still to dwell"},
 			{"name": "dwell_radius", "type": "float", "min": 0.01, "max": 2.0, "step": 0.01,
-				"hint": "How far the influence may drift and still count as holding still"},
+				"unit": "m", "hint": "How far the influence may drift and still count as holding still"},
 		]
 	}, {
 		"title": "Trajectory History",
 		"props": [
 			{"name": "history_seconds", "type": "float", "min": 0.1, "max": 10.0, "step": 0.1,
-				"hint": "Seconds of each active influence's recent path kept for get_influence_history() (drives PolyMetaballs' motion stretch)"},
+				"unit": "s", "hint": "Seconds of each active influence's recent path kept for get_influence_history() (drives PolyMetaballs' motion stretch)"},
 			{"name": "sample_hz", "type": "float", "min": 5.0, "max": 120.0, "step": 1.0,
-				"hint": "Path sampling rate (framerate-independent)"},
+				"unit": "Hz", "hint": "Path sampling rate (framerate-independent)"},
 		]
 	}]

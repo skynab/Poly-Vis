@@ -306,9 +306,9 @@ func get_param_schema() -> Array:
 		{"title": "Field", "props": [
 			{"name": "density", "type": "int", "min": 50, "max": 20000, "step": 50,
 				"hint": "Number of blades (vertex cost scales linearly)"},
-			{"name": "extent", "type": "float", "min": 1.0, "max": 40.0, "step": 0.5},
-			{"name": "blade_length", "type": "float", "min": 0.1, "max": 8.0, "step": 0.05},
-			{"name": "blade_width", "type": "float", "min": 0.01, "max": 0.5, "step": 0.005},
+			{"name": "extent", "type": "float", "min": 1.0, "max": 40.0, "step": 0.5, "unit": "m"},
+			{"name": "blade_length", "type": "float", "min": 0.1, "max": 8.0, "step": 0.05, "unit": "m"},
+			{"name": "blade_width", "type": "float", "min": 0.01, "max": 0.5, "step": 0.005, "unit": "m"},
 			{"name": "seed", "type": "int", "min": 0, "max": 9999, "step": 1},
 		]},
 		{"title": "Motion", "props": [

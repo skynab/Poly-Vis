@@ -327,7 +327,7 @@ func get_param_schema() -> Array:
 			{"name": "lock_background", "type": "bool", "serialize": false,
 				"hint": "Keep this background when switching presets (ignore the preset's stored background)"},
 			{"name": "transition_duration", "type": "float", "min": 0.0, "max": 3.0, "step": 0.05,
-				"serialize": false,
+				"serialize": false, "unit": "s",
 				"hint": "Seconds to glide the camera/background/params on preset & composition loads (0 = instant)"},
 			{"name": "background_mode", "type": "enum", "options": ["Color", "Noise", "Skybox", "Aurora"]},
 			{"name": "bg_color", "type": "color"},
@@ -353,7 +353,7 @@ func get_param_schema() -> Array:
 			{"name": "fog_emission", "type": "color",
 				"hint": "Self-lit fog color — glows on a dark backdrop (black = off)"},
 			{"name": "fog_length", "type": "float", "min": 1.0, "max": 1024.0, "step": 1.0,
-				"hint": "How far the fog extends from the camera (world units)"},
+				"unit": "m", "hint": "How far the fog extends from the camera (world units)"},
 			{"name": "fog_gi_inject", "type": "float", "min": 0.0, "max": 16.0, "step": 0.1,
 				"hint": "How much scene GI bleeds into the fog"},
 		]

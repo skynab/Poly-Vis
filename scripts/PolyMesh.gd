@@ -571,8 +571,8 @@ func get_param_schema() -> Array:
 	return [
 		{"title": "Geometry", "props": [
 			{"name": "subdivisions", "type": "int", "min": 0, "max": 6, "step": 1},
-			{"name": "radius", "type": "float", "min": 0.1, "max": 10.0, "step": 0.05},
-			{"name": "noise_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01},
+			{"name": "radius", "type": "float", "min": 0.1, "max": 10.0, "step": 0.05, "unit": "m"},
+			{"name": "noise_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01, "unit": "m"},
 			{"name": "noise_frequency", "type": "float", "min": 0.05, "max": 5.0, "step": 0.05},
 			{"name": "noise_seed", "type": "int", "min": 0, "max": 9999, "step": 1},
 		]},
@@ -599,8 +599,8 @@ func get_param_schema() -> Array:
 			{"name": "translucency", "type": "float", "min": 0.0, "max": 1.0, "step": 0.01},
 		]},
 		{"title": "Wireframe / Lattice", "props": [
-			{"name": "edge_radius", "type": "float", "min": 0.001, "max": 0.1, "step": 0.001},
-			{"name": "node_radius", "type": "float", "min": 0.001, "max": 0.2, "step": 0.001},
+			{"name": "edge_radius", "type": "float", "min": 0.001, "max": 0.1, "step": 0.001, "unit": "m"},
+			{"name": "node_radius", "type": "float", "min": 0.001, "max": 0.2, "step": 0.001, "unit": "m"},
 			{"name": "edge_color", "type": "color"},
 			{"name": "node_color", "type": "color"},
 			{"name": "node_glow", "type": "float", "min": 0.0, "max": 3.0, "step": 0.05},
@@ -610,13 +610,13 @@ func get_param_schema() -> Array:
 		{"title": "Animation", "props": [
 			{"name": "animate", "type": "bool"},
 			{"name": "animate_lattice", "type": "bool"},
-			{"name": "anim_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01},
+			{"name": "anim_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01, "unit": "m"},
 			{"name": "anim_frequency", "type": "float", "min": 0.05, "max": 5.0, "step": 0.05},
 			{"name": "anim_speed", "type": "float", "min": 0.0, "max": 5.0, "step": 0.05},
 		]},
 		{"title": "LOD", "props": [
 			{"name": "lod_enabled", "type": "bool"},
-			{"name": "lod_dist1", "type": "float", "min": 1.0, "max": 50.0, "step": 0.5},
-			{"name": "lod_dist2", "type": "float", "min": 5.0, "max": 100.0, "step": 1.0},
+			{"name": "lod_dist1", "type": "float", "min": 1.0, "max": 50.0, "step": 0.5, "unit": "m"},
+			{"name": "lod_dist2", "type": "float", "min": 5.0, "max": 100.0, "step": 1.0, "unit": "m"},
 		]},
 	]

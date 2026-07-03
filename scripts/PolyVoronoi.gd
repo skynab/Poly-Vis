@@ -370,8 +370,8 @@ func get_param_schema() -> Array:
 	return [
 		{"title": "Geometry", "props": [
 			{"name": "subdivisions", "type": "int", "min": 0, "max": 6, "step": 1},
-			{"name": "radius", "type": "float", "min": 0.1, "max": 10.0, "step": 0.05},
-			{"name": "noise_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01},
+			{"name": "radius", "type": "float", "min": 0.1, "max": 10.0, "step": 0.05, "unit": "m"},
+			{"name": "noise_amplitude", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01, "unit": "m"},
 			{"name": "noise_frequency", "type": "float", "min": 0.05, "max": 5.0, "step": 0.05},
 			{"name": "noise_seed", "type": "int", "min": 0, "max": 9999, "step": 1},
 			{"name": "cell_size", "type": "float", "min": 0.05, "max": 1.0, "step": 0.01,

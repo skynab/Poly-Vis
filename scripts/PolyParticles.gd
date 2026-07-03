@@ -527,18 +527,18 @@ func get_param_schema() -> Array:
 	return [
 		{"title": "Emission", "props": [
 			{"name": "count", "type": "int", "min": 1, "max": 100000, "step": 100},
-			{"name": "particle_lifetime", "type": "float", "min": 0.1, "max": 30.0, "step": 0.1},
+			{"name": "particle_lifetime", "type": "float", "min": 0.1, "max": 30.0, "step": 0.1, "unit": "s"},
 			{"name": "emitter_shape", "type": "enum", "options": ["Point", "Sphere", "Box", "Mesh Surface"]},
-			{"name": "emitter_extents", "type": "vector3"},
+			{"name": "emitter_extents", "type": "vector3", "unit": "m"},
 			{"name": "emitter_size", "type": "float", "min": 0.1, "max": 8.0, "step": 0.05},
 			{"name": "particle_shape", "type": "enum", "options": ["Sphere", "Tetra", "Shard", "Disc", "Spark", "Streak"]},
-			{"name": "particle_size", "type": "float", "min": 0.01, "max": 0.5, "step": 0.005},
+			{"name": "particle_size", "type": "float", "min": 0.01, "max": 0.5, "step": 0.005, "unit": "m"},
 			{"name": "particle_size_curve", "type": "bool"},
 			{"name": "particle_rotation_speed", "type": "float", "min": 0.0, "max": 10.0, "step": 0.1},
 		]},
 		{"title": "Initial Motion", "props": [
 			{"name": "direction", "type": "vector3"},
-			{"name": "initial_speed", "type": "float", "min": 0.0, "max": 20.0, "step": 0.1},
+			{"name": "initial_speed", "type": "float", "min": 0.0, "max": 20.0, "step": 0.1, "unit": "m/s"},
 			{"name": "spread", "type": "float", "min": 0.0, "max": 1.0, "step": 0.01},
 			{"name": "gravity", "type": "vector3"},
 		]},
@@ -550,7 +550,7 @@ func get_param_schema() -> Array:
 		]},
 		{"title": "Performance", "props": [
 			{"name": "auto_budget", "type": "bool"},
-			{"name": "budget_target_fps", "type": "int", "min": 15, "max": 120, "step": 5},
+			{"name": "budget_target_fps", "type": "int", "min": 15, "max": 120, "step": 5, "unit": "fps"},
 		]},
 		{"title": "Color", "props": [
 			{"name": "colormap", "type": "colormap_preset"},

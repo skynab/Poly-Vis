@@ -334,7 +334,7 @@ func _refresh_object_list() -> void:
 func _add_transform_section(host: VBoxContainer, obj: Node3D) -> void:
 	var body := _add_section(host, "Transform")
 	_add_vector3(body, obj, {"name": "position", "min": -1000.0, "max": 1000.0,
-		"step": 0.05, "hint": "World XYZ position"})
+		"step": 0.05, "unit": "m", "hint": "World XYZ position"})
 
 func _on_object_selected(index: int) -> void:
 	if index >= 0 and index < _manager.objects.size():
@@ -502,6 +502,20 @@ func _add_control(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 		"action":         _add_action(body, obj, prop)
 		"status":         _add_status(body, obj, prop)
 
+## Append a small dimmed unit label (e.g. "s", "u", "Hz") to a slider row when the
+## schema prop carries a "unit" key. No-op for unitless props. Spin-box controls
+## (int_field / vector3) instead use the SpinBox's built-in `suffix`.
+func _add_unit_label(row: HBoxContainer, prop: Dictionary) -> void:
+	var unit: String = prop.get("unit", "")
+	if unit == "":
+		return
+	var lbl := Label.new()
+	lbl.text = unit
+	lbl.custom_minimum_size = Vector2(26, 0)
+	lbl.modulate = Color(1, 1, 1, 0.5)
+	lbl.tooltip_text = "Unit: " + unit
+	row.add_child(lbl)
+
 func _row(body: VBoxContainer, label_text: String, tip: String = "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var label := Label.new()
@@ -572,6 +586,7 @@ func _add_number(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	readout.text = _fmt(obj.get(pname), is_int)
 	row.add_child(readout)
+	_add_unit_label(row, prop)
 
 	# Capture value before drag so undo records the before/after pair. A one-slot
 	# array is shared by reference across the lambdas — plain locals are captured
@@ -601,6 +616,7 @@ func _add_int_field(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	sb.max_value = prop.get("max", 9999)
 	sb.step = prop.get("step", 1)
 	sb.rounded = true
+	sb.suffix = prop.get("unit", "")
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sb.value = obj.get(pname)
 	row.add_child(sb)
@@ -685,11 +701,13 @@ func _add_vector3(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	var row := _row(body, pname.capitalize(), prop.get("hint", ""))
 	var current: Vector3 = obj.get(pname)
 	var spins: Array[SpinBox] = []
+	var unit: String = prop.get("unit", "")
 	for axis in 3:
 		var sb := SpinBox.new()
 		sb.min_value = prop.get("min", -100.0)
 		sb.max_value = prop.get("max", 100.0)
 		sb.step = prop.get("step", 0.05)
+		sb.suffix = unit
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sb.value = current[axis]
 		row.add_child(sb)
