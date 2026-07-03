@@ -318,9 +318,15 @@ Grid params `rebuild()`; response/color params are uniform pushes (`_apply_respo
 serialization.
 
 ### OrbitCamera
-Middle-drag orbits (yaw/pitch), Shift+middle-drag pans the target point,
-scroll wheel zooms. Exposes `get_param_schema()` so the panel shows camera
-controls alongside object controls.
+Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
+zooms. Exposes `get_param_schema()` so the panel shows camera controls alongside
+object controls. `reset_view()` restores the default framing (`DEFAULT_TARGET`/
+`DEFAULT_DISTANCE`/`DEFAULT_YAW`/`DEFAULT_PITCH`) — a one-click recovery when the
+view is rotated or panned into an unusable state; the ParameterPanel wires it to a
+**Reset View** button pinned at the very top of the options (not the Camera
+section). The wheel-zoom branch ignores events while the pointer is over a UI
+control (`gui_get_hovered_control()`), so scrolling the parameter panel past its
+limit doesn't leak into camera zoom.
 
 ### InfluenceObject
 Movable sphere with translucent shell + solid core. Two modes: ATTRACT
@@ -526,8 +532,9 @@ the colormap stays `preset = CUSTOM`, CompositionIO serializes its literal
 means `set_preset` won't overwrite the loaded gradient). Gradient-editor edits are
 not routed through UndoHistory (see Known limitations).
 
-Panel top-to-bottom: title → object selector → add/remove → preset/save/load/dup
-→ capture/record → status line → hint bar → Scene → LED Wall → HUD Logo → Fog →
+Panel top-to-bottom: title → reset view → object selector → add/remove →
+preset/save/load/dup → capture/record/open-folder → status line → hint bar →
+Scene → LED Wall → HUD Logo → Fog →
 Audio Reactivity → camera → selection ring → auto-bind rigid bodies → auto-bind
 skeleton → two-hand control → post FX → performance (render scale) → object
 sections. The first five sections are given an explicit order in `_build_base`;

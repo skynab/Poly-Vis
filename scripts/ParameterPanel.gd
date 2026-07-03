@@ -143,6 +143,14 @@ func _build_base() -> void:
 	_panel_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_panel_body)
 
+	# Reset View — kept at the very top so a camera rotated or panned into an
+	# unusable state is always one click from recovery (calls OrbitCamera.reset_view).
+	_btn(_panel_body, "⟲ Reset View",
+		"Recenter the camera to the default framing (recovers a lost or over-panned view)",
+		func():
+			if _camera and _camera.has_method("reset_view"):
+				_camera.reset_view())
+
 	# Object selector
 	var bar := HBoxContainer.new()
 	_panel_body.add_child(bar)
@@ -203,6 +211,12 @@ func _build_base() -> void:
 	_fps_spin.tooltip_text = "Recording frame rate"
 	_fps_spin.custom_minimum_size = Vector2(72, 0)
 	ex_bar.add_child(_fps_spin)
+	# Open the folder captures/recordings are saved into (compact, non-expanding).
+	var folder_btn := Button.new()
+	folder_btn.text = "📁"
+	folder_btn.tooltip_text = "Open the folder where screenshots & recordings are saved"
+	folder_btn.pressed.connect(_open_output_folder)
+	ex_bar.add_child(folder_btn)
 
 	# Status / hint line
 	_status_label = Label.new()
@@ -447,6 +461,17 @@ func _do_screenshot(capture_scale: int) -> void:
 		_show_status("No capture manager connected")
 		return
 	_capture.capture(capture_scale)
+
+## Open the OS file browser at the folder captures/recordings are written to
+## (user://). shell_open on the globalized absolute path launches the system file
+## manager; the dir is ensured first so it opens even before the first save.
+func _open_output_folder() -> void:
+	var dir := ProjectSettings.globalize_path("user://")
+	DirAccess.make_dir_recursive_absolute(dir)
+	if OS.shell_open(dir) == OK:
+		_show_status("Opened: " + dir)
+	else:
+		_show_status("Couldn't open folder: " + dir)
 
 func _toggle_recording() -> void:
 	if _capture == null:

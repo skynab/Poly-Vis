@@ -26,6 +26,22 @@ func set_distance(v: float) -> void:
 	if is_inside_tree():
 		_update_transform()
 
+# Default framing restored by reset_view() — the same values the camera starts at.
+const DEFAULT_TARGET := Vector3.ZERO
+const DEFAULT_DISTANCE := 6.0
+const DEFAULT_YAW := 0.6
+const DEFAULT_PITCH := 0.5
+
+## Restore the default framing (centred target, default distance + orbit angles).
+## Exposed as a panel button so a view rotated or panned into an unusable state is
+## always recoverable in one click.
+func reset_view() -> void:
+	target = DEFAULT_TARGET
+	distance = DEFAULT_DISTANCE
+	_yaw = DEFAULT_YAW
+	_pitch = DEFAULT_PITCH
+	_update_transform()
+
 ## Schema consumed by the ParameterPanel (Prompt 4.1).
 func get_param_schema() -> Array:
 	return [{
@@ -39,8 +55,8 @@ func get_param_schema() -> Array:
 	}]
 
 # Spherical coordinates (radians) around the target.
-var _yaw: float = 0.6
-var _pitch: float = 0.5
+var _yaw: float = DEFAULT_YAW
+var _pitch: float = DEFAULT_PITCH
 const PITCH_LIMIT := 1.55  # just under PI/2 to avoid gimbal flip
 
 func _ready() -> void:
