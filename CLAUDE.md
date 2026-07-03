@@ -711,6 +711,17 @@ also hides the Rec button, so recording is toggled with the **R** shortcut
 and PostFX sit on their own CanvasLayers (not `ui_layer`), so they remain in
 captures — the logo intentionally watermarks screenshots/recordings.
 
+Settings are schema-driven (`get_param_schema()` → **Screen Capture** +
+**Record** sections rendered in the panel's **Capture** tab): `capture_scale`
+(screenshot Lanczos upscale), `record_fps`, and `record_duration` (auto-stop after
+N seconds; 0 = until stopped, enforced in `_process` via `_elapsed`). Like
+RenderScale these are machine/session prefs — **not** threaded through CompositionIO.
+`take_screenshot()` (screenshots at `capture_scale`) and `toggle_recording()`
+(start at `record_fps` / stop) back the top-bar Capture / Record buttons; the Rec
+button text + status are driven by the `recording_started` / `recording_stopped`
+signals so a duration auto-stop updates the UI just like a manual stop.
+`record_status()` backs a live status row in the Record section.
+
 ### SelectionGizmo
 `MeshInstance3D` using `ImmediateMesh` to draw a glowing ring in the XZ plane
 under the selected object. Ring radius matches the object's bounding extent.

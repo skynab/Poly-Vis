@@ -57,7 +57,6 @@ var _obj_selector: OptionButton
 var _object_host: VBoxContainer
 var _status_label: Label
 var _rec_button: Button
-var _fps_spin: SpinBox
 var _save_dlg: FileDialog
 var _load_dlg: FileDialog
 var _built := false
@@ -98,6 +97,8 @@ func setup(manager: VisualizationManager, camera: Node,
 	if _capture:
 		if not _capture.screenshot_saved.is_connected(_on_screenshot_saved):
 			_capture.screenshot_saved.connect(_on_screenshot_saved)
+		if not _capture.recording_started.is_connected(_on_recording_started):
+			_capture.recording_started.connect(_on_recording_started)
 		if not _capture.recording_stopped.is_connected(_on_recording_stopped):
 			_capture.recording_stopped.connect(_on_recording_stopped)
 	_refresh_object_list()
@@ -192,25 +193,17 @@ func _build_base() -> void:
 	_btn(io_bar, "Load", "Load composition from a JSON file", func(): _open_load())
 	_btn(io_bar, "Dup",  "Duplicate selected object  [Ctrl+D]", func(): duplicate_selected())
 
-	# Export toolbar: screenshot | 2x | record | fps
+	# Export toolbar: Capture | Record | Folder. Screenshot scale, record fps, and
+	# record duration all live in the Capture tab (CaptureManager's schema).
 	var ex_bar := HBoxContainer.new()
 	_panel_body.add_child(ex_bar)
-	_btn(ex_bar, "Capture", "Screenshot (UI hidden, saved to user://)", func(): _do_screenshot(1))
-	_btn(ex_bar, "2×",      "2× upscaled screenshot", func(): _do_screenshot(2))
+	_btn(ex_bar, "Capture", "Screenshot (UI hidden, saved to user://) — scale in the Capture tab", func(): _do_screenshot())
 	_rec_button = Button.new()
 	_rec_button.text = "● Rec"
-	_rec_button.tooltip_text = "Start/stop image-sequence recording to user:// — the UI is hidden while recording; press R to stop"
+	_rec_button.tooltip_text = "Start/stop image-sequence recording to user:// — UI is hidden while recording; press R to stop. fps / duration in the Capture tab"
 	_rec_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rec_button.pressed.connect(_toggle_recording)
 	ex_bar.add_child(_rec_button)
-	_fps_spin = SpinBox.new()
-	_fps_spin.min_value = 1
-	_fps_spin.max_value = 60
-	_fps_spin.value = 24
-	_fps_spin.suffix = "fps"
-	_fps_spin.tooltip_text = "Recording frame rate"
-	_fps_spin.custom_minimum_size = Vector2(72, 0)
-	ex_bar.add_child(_fps_spin)
 	# Open the folder captures/recordings are saved into (compact, non-expanding).
 	var folder_btn := Button.new()
 	folder_btn.text = "📁"
@@ -237,8 +230,8 @@ func _build_base() -> void:
 
 	_panel_body.add_child(HSeparator.new())
 
-	# Parameters split into two tabs so it's clear which settings are global
-	# (camera / scene / HUD / ring / wall) versus tied to the selected object.
+	# Parameters split into tabs: Global (camera / scene / HUD / ring / wall / …),
+	# Selection (the active object), and Capture (screenshot + recording settings).
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_body.add_child(tabs)
@@ -277,6 +270,21 @@ func _build_base() -> void:
 
 	# --- Selection tab: just the selected object's controls (show_object fills it) ---
 	_object_host = _make_scroll_tab(tabs, "Selection")
+
+	# --- Capture tab: Screen Capture + Record settings (CaptureManager schema),
+	# plus the LED Wall window/resolution actions duplicated here since they frame
+	# what a capture will contain (they call the same WallConfig methods). ---
+	if _capture and _capture.has_method("get_param_schema"):
+		var capture_content := _make_scroll_tab(tabs, "Capture")
+		_populate(capture_content, _capture, _capture.get_param_schema())
+		if _wall and _wall.has_method("apply_resolution") and _wall.has_method("fit_to_monitor"):
+			var win := _add_section(capture_content, "Window / Render")
+			_add_action(win, _wall, {"name": "apply_resolution",
+				"label": "Apply Resolution to Window",
+				"hint": "Resize the window to the LED Wall pixel resolution (set in the LED Wall section)"})
+			_add_action(win, _wall, {"name": "fit_to_monitor",
+				"label": "Fit to Current Monitor",
+				"hint": "Fullscreen the render to fill the monitor the window is on"})
 
 ## Build a scrollable tab page in `tabs` titled `title`, returning its content
 ## VBox to populate. The TabContainer uses the page node's name as the tab label.
@@ -456,11 +464,11 @@ func _ensure_dialogs() -> void:
 # ---------------------------------------------------------------------------
 # Export actions
 # ---------------------------------------------------------------------------
-func _do_screenshot(capture_scale: int) -> void:
+func _do_screenshot() -> void:
 	if _capture == null:
 		_show_status("No capture manager connected")
 		return
-	_capture.capture(capture_scale)
+	_capture.take_screenshot()
 
 ## Open the OS file browser at the folder captures/recordings are written to
 ## (user://). shell_open on the globalized absolute path launches the system file
@@ -483,18 +491,22 @@ func _toggle_recording() -> void:
 	if _capture == null:
 		_show_status("No capture manager connected")
 		return
-	if _capture.is_recording():
-		_capture.stop_recording()
-		_rec_button.text = "● Rec"
-	else:
-		var dir := _capture.start_recording(int(_fps_spin.value))
-		_rec_button.text = "■ Stop"
-		_show_status("Recording → " + dir.get_file())
+	# CaptureManager owns the fps / duration settings; the Rec button text + status
+	# are driven by its recording_started / recording_stopped signals, so a
+	# duration auto-stop updates the button just like a manual stop.
+	_capture.toggle_recording()
 
 func _on_screenshot_saved(path: String) -> void:
 	_show_status("Saved: " + path.get_file())
 
+func _on_recording_started(dir: String) -> void:
+	if _rec_button:
+		_rec_button.text = "■ Stop"
+	_show_status("Recording → " + dir.get_file())
+
 func _on_recording_stopped(frames: int, dir: String) -> void:
+	if _rec_button:
+		_rec_button.text = "● Rec"
 	_show_status("%d frames → %s" % [frames, dir.get_file()])
 
 func _show_status(msg: String) -> void:
