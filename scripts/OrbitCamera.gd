@@ -3,8 +3,8 @@ extends Camera3D
 ## Orbit / pan / zoom camera controller for inspecting visualizations.
 ##
 ## Controls:
-##   - Middle mouse drag      : orbit around the target
-##   - Shift + middle drag     : pan the target
+##   - Right mouse drag       : orbit around the target (3D rotation)
+##   - Middle mouse drag      : pan the target
 ##   - Mouse wheel            : zoom (dolly toward/away from target)
 class_name OrbitCamera
 
@@ -47,12 +47,14 @@ func _ready() -> void:
 	_update_transform()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
-		if Input.is_key_pressed(KEY_SHIFT):
-			_pan(event.relative)
-		else:
+	if event is InputEventMouseMotion:
+		# Right drag orbits (3D rotation); middle drag pans the target.
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 			_orbit(event.relative)
-		_update_transform()
+			_update_transform()
+		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
+			_pan(event.relative)
+			_update_transform()
 	elif event is InputEventMouseButton and event.pressed:
 		# Ignore wheel zoom when the pointer is over the UI. A ScrollContainer
 		# (the parameter panel) stops consuming wheel events once it reaches its
