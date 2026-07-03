@@ -28,6 +28,10 @@ const SEGMENTS := 5
 ## Width of a blade at its base (tapers to a point at the tip), as a fraction of
 ## blade_length.
 @export_range(0.01, 0.5) var blade_width: float = 0.08: set = set_blade_width
+## How far each blade arcs over (0 = straight spikes, higher = soft grass curl).
+## A per-blade random lean direction is baked in, and the blade's normals tilt up
+## along the arc so the tips catch the overhead lights.
+@export_range(0.0, 1.5) var blade_curve: float = 0.4: set = set_blade_curve
 ## Random seed for blade placement, orientation and height variation.
 @warning_ignore("shadowed_global_identifier")  # "seed" is also a built-in; kept for the serialized param name
 @export var seed: int = 0: set = set_seed
@@ -109,32 +113,47 @@ func _build_field() -> void:
 		var bx := rng.randf_range(-extent, extent)
 		var bz := rng.randf_range(-extent, extent)
 		var base := Vector3(bx, 0.0, bz)
-		var ang := rng.randf_range(0.0, TAU)
-		var w := Vector3(-sin(ang), 0.0, cos(ang))     # horizontal width axis
-		var n := Vector3(cos(ang), 0.0, sin(ang))      # flat face normal
+		# Random horizontal lean direction; the blade arcs over this way and its
+		# flat face points along it (width axis is perpendicular).
+		var lean_ang := rng.randf_range(0.0, TAU)
+		var lean := Vector3(cos(lean_ang), 0.0, sin(lean_ang))
+		var arc := blade_curve * rng.randf_range(0.6, 1.4)
 		var h := blade_length * rng.randf_range(0.75, 1.05)
 		var half := blade_width * blade_length * 0.5
-		_emit_blade(st, base, w, n, h, half)
+		_emit_blade(st, base, lean, h, half, arc)
 
 	mesh = st.commit()
 	_push_motion()
 	_apply_color_and_polish()
 	material_override = _mat
 
-## One blade: a vertical strip of SEGMENTS quads, tapering from `half` width at the
-## base to a point at the tip. Verts carry UV=(side, t), UV2=root XZ, normal=n.
-func _emit_blade(st: SurfaceTool, base: Vector3, w: Vector3, n: Vector3, h: float,
-		half: float) -> void:
+## One blade: a strip of SEGMENTS quads tapering from `half` width at the base to a
+## point at the tip, arcing over along `lean` by `arc` (t^2 so it curls near the tip).
+## Each row's normal is derived from the blade tangent (so it tilts up along the arc)
+## and biased toward UP, so the overhead lights catch the blade instead of grazing a
+## purely horizontal face. Verts carry UV=(side, t), UV2=root XZ.
+func _emit_blade(st: SurfaceTool, base: Vector3, lean: Vector3, h: float,
+		half: float, arc: float) -> void:
 	var uv2 := Vector2(base.x, base.z)
-	# Build the two rails of vertices first, then stitch quads between rows.
+	var w := Vector3(-lean.z, 0.0, lean.x)             # width axis, perpendicular to lean
+	# Build the two rails + per-row normals first, then stitch quads between rows.
 	var lefts: Array[Vector3] = []
 	var rights: Array[Vector3] = []
+	var norms: Array[Vector3] = []
 	for s in SEGMENTS + 1:
 		var t := float(s) / float(SEGMENTS)
 		var hw := half * (1.0 - t)                     # taper to a point
-		var y := Vector3(0.0, t * h, 0.0)
-		lefts.append(base + w * -hw + y)
-		rights.append(base + w * hw + y)
+		var bend := arc * t * t                        # arc concentrates toward the tip
+		var center := base + Vector3(0.0, t * h, 0.0) + lean * bend * h
+		lefts.append(center - w * hw)
+		rights.append(center + w * hw)
+		# Tangent d(center)/dt = up + lean * (arc * 2t); normal = tangent x width,
+		# tilting from horizontal at the base toward up at the arced tip.
+		var tangent := Vector3(0.0, 1.0, 0.0) + lean * (arc * 2.0 * t)
+		var nrm := tangent.cross(w).normalized()
+		if nrm.y < 0.0:
+			nrm = -nrm
+		norms.append((nrm + Vector3.UP * 0.6).normalized())
 	for s in SEGMENTS:
 		var t0 := float(s) / float(SEGMENTS)
 		var t1 := float(s + 1) / float(SEGMENTS)
@@ -142,13 +161,15 @@ func _emit_blade(st: SurfaceTool, base: Vector3, w: Vector3, n: Vector3, h: floa
 		var r0 := rights[s]
 		var l1 := lefts[s + 1]
 		var r1 := rights[s + 1]
+		var n0 := norms[s]
+		var n1 := norms[s + 1]
 		# Quad (l0, r0, r1, l1) as two triangles; cull_disabled so winding is moot.
-		_v(st, n, 0.0, t0, uv2, l0)
-		_v(st, n, 1.0, t0, uv2, r0)
-		_v(st, n, 1.0, t1, uv2, r1)
-		_v(st, n, 0.0, t0, uv2, l0)
-		_v(st, n, 1.0, t1, uv2, r1)
-		_v(st, n, 0.0, t1, uv2, l1)
+		_v(st, n0, 0.0, t0, uv2, l0)
+		_v(st, n0, 1.0, t0, uv2, r0)
+		_v(st, n1, 1.0, t1, uv2, r1)
+		_v(st, n0, 0.0, t0, uv2, l0)
+		_v(st, n1, 1.0, t1, uv2, r1)
+		_v(st, n1, 0.0, t1, uv2, l1)
 
 ## Flat ground quad across the plane (t=0 → base color, no motion).
 func _emit_ground(st: SurfaceTool) -> void:
@@ -233,6 +254,10 @@ func set_blade_width(v: float) -> void:
 	blade_width = v
 	rebuild()
 
+func set_blade_curve(v: float) -> void:
+	blade_curve = v
+	rebuild()
+
 func set_seed(v: int) -> void:
 	seed = v
 	rebuild()
@@ -310,6 +335,8 @@ func get_param_schema() -> Array:
 			{"name": "extent", "type": "float", "min": 1.0, "max": 40.0, "step": 0.5, "unit": "m"},
 			{"name": "blade_length", "type": "float", "min": 0.1, "max": 8.0, "step": 0.05, "unit": "m"},
 			{"name": "blade_width", "type": "float", "min": 0.01, "max": 0.5, "step": 0.005, "unit": "m"},
+			{"name": "blade_curve", "type": "float", "min": 0.0, "max": 1.5, "step": 0.01,
+				"hint": "How far blades arc over (0 = straight spikes)"},
 			{"name": "seed", "type": "int", "min": 0, "max": 9999, "step": 1},
 		]},
 		{"title": "Motion", "props": [

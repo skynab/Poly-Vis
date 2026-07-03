@@ -232,12 +232,17 @@ so dragging one into the other demonstrates the merge.
 plane — a combable meadow, the strand counterpart to PolyCloth's single sheet.
 The static field is baked once on the CPU by `_build_field()`: a flat ground quad
 plus `density` tapered blades scattered across `[-extent, extent]²` (deterministic
-from `seed`), each a `SEGMENTS`-segment vertical strip that tapers from
-`blade_width` at the base to a point at the tip, with a per-blade random yaw +
-height variation. Every vertex bakes its normalized height into `UV.y` (0 base →
-1 tip) and its blade-root XZ into `UV2`, with a flat baked normal; the ground quad
-uses `UV.y = 0` so it stays in the base color and, because all motion scales with
-height, perfectly still. `poly_strands.gdshader` does the per-frame motion: an idle
+from `seed`), each a `SEGMENTS`-segment strip that tapers from `blade_width` at the
+base to a point at the tip and **arcs over** along a per-blade random lean direction
+by `blade_curve` (`t²`, so the curl concentrates at the tip), plus per-blade height
+variation. Each row's normal is derived from the blade tangent (so it tilts from
+horizontal at the base toward up at the arced tip) and biased toward `UP`, so the
+overhead key/fill lights actually catch the blades instead of grazing a purely
+horizontal face — the fix that makes the field read as a lit meadow rather than a
+flat spiky bed. Every vertex bakes its normalized height into `UV.y` (0 base →
+1 tip) and its blade-root XZ into `UV2`; the ground quad uses `UV.y = 0` (flat `UP`
+normal) so it stays in the base color and, because all motion scales with height,
+perfectly still. `poly_strands.gdshader` does the per-frame motion: an idle
 wind `sway` (curl-free position noise, `sway_amount` / `sway_speed`) plus influence
 **combing** — for each influence it bends the blade's upper length toward it
 (attract, +strength) or away (repel, −strength), by a smoothstep falloff over

@@ -981,6 +981,7 @@ const PRESETS: Dictionary = {
 					"extent": 12.0,
 					"blade_length": 2.0,
 					"blade_width": 0.045,
+					"blade_curve": 0.55,
 					"seed": 7,
 					"stiffness": 1.1,
 					"sway_amount": 0.4,
