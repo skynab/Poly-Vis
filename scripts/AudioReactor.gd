@@ -7,13 +7,19 @@ extends RefCounted
 ## the ParameterPanel and serialized by CompositionIO under "audio".
 ##
 ## Two input sources (InputSource):
-##   SYSTEM_MIC — captures the OS default input device via an AudioStreamPlayer
-##                running an AudioStreamMicrophone stream, routed to a private
-##                muted bus. Point the OS input at a loopback device (e.g.
-##                BlackHole / Stereo Mix) to react to whatever's playing on the
-##                system.
+##   SYSTEM_MIC — captures an OS input device via an AudioStreamPlayer running an
+##                AudioStreamMicrophone stream, routed to a private muted bus. The
+##                captured device is chosen by `device_choice` (default = OS
+##                default input). To listen to the COMPUTER'S OWN AUDIO OUTPUT
+##                (music etc.), select a system-output loopback device — Stereo Mix
+##                on Windows, or a virtual cable / monitor (VB-CABLE, BlackHole).
+##                `use_system_output()` auto-picks one. Godot core has no native
+##                output loopback, so such a device must exist for output capture.
 ##   MASTER_BUS — analyzes Poly-Vis's own "Master" bus (whatever the app itself
 ##                plays through an AudioStreamPlayer, if any).
+##
+## Requires `audio/driver/enable_input=true` (set in project.godot) — without it
+## the OS never opens a capture stream and every band reads zero.
 ## Both paths attach an AudioEffectSpectrumAnalyzer to the chosen bus (created
 ## once, reused across mode switches) and read it back each frame via
 ## get_magnitude_for_frequency_range.
@@ -33,6 +39,9 @@ var enabled: bool = false: set = set_enabled
 ## Where to tap the signal: the OS mic input (system audio via loopback) or
 ## Poly-Vis's own Master bus.
 var input_source: InputSource = InputSource.SYSTEM_MIC: set = set_input_source
+## Selected OS input device — index into `_device_options()` (0 = system default).
+## Session-only (`serialize: false`): device availability is machine-specific.
+var device_choice: int = 0: set = set_device_choice
 ## Exponential smoothing factor for the band levels (0 = instant, near 1 = slow).
 var smoothing: float = 0.8: set = set_smoothing
 var bass_gain: float = 1.0: set = set_bass_gain
@@ -54,6 +63,8 @@ var _bus_idx: int = -1
 var _spectrum: AudioEffectSpectrumAnalyzerInstance
 var _bass_history: Array[float] = []
 var _was_over: bool = false
+## Last message from the "Capture System Output" action, shown in the Input status row.
+var _action_status: String = ""
 
 ## `host` parents the microphone AudioStreamPlayer (we're RefCounted and can't
 ## add children ourselves) — mirrors SceneEnvironment.bind(env, host).
@@ -80,6 +91,15 @@ func set_enabled(v: bool) -> void:
 func set_input_source(v: InputSource) -> void:
 	input_source = v
 	_reconfigure()
+
+func set_device_choice(v: int) -> void:
+	device_choice = v
+	_select_device()
+	# A running AudioStreamMicrophone keeps its old device until it's replayed.
+	if enabled and input_source == InputSource.SYSTEM_MIC \
+			and _player and is_instance_valid(_player) and _player.playing:
+		_player.stop()
+		_player.play()
 
 func set_smoothing(v: float) -> void:
 	smoothing = v
@@ -153,8 +173,56 @@ func _reconfigure() -> void:
 			_bus_idx = AudioServer.get_bus_index("Master")
 		_:
 			_bus_idx = _ensure_capture_bus()
+			_select_device()
 			_ensure_mic()
 	_spectrum = _ensure_spectrum_effect(_bus_idx)
+
+## ["Default"] + the OS input devices Godot can capture from. A system-audio
+## loopback (Stereo Mix / VB-CABLE / BlackHole / a "monitor" source) appears here
+## when the OS exposes one; selecting it is how the visuals listen to the computer's
+## own output (Godot has no native output loopback, so an OS loopback device is
+## required to capture playback rather than a microphone).
+func _device_options() -> Array:
+	var opts: Array = ["Default (OS input)"]
+	for d in AudioServer.get_input_device_list():
+		opts.append(d)
+	return opts
+
+## Point Godot's capture at the device selected by `device_choice`.
+func _select_device() -> void:
+	var opts := _device_options()
+	if device_choice > 0 and device_choice < opts.size():
+		AudioServer.input_device = String(opts[device_choice])
+	else:
+		AudioServer.input_device = "Default"
+
+## Best-effort search for a device that carries the system OUTPUT (loopback /
+## stereo-mix / virtual-cable / monitor). Returns its index in `_device_options()`,
+## or 0 when only a real microphone is available.
+func _find_loopback_index() -> int:
+	var keys := ["loopback", "stereo mix", "what u hear", "what you hear",
+		"wave out", "cable output", "voicemeeter", "vb-audio", "blackhole",
+		"soundflower", "monitor"]
+	var opts := _device_options()
+	for i in range(1, opts.size()):
+		var name_l := String(opts[i]).to_lower()
+		for k in keys:
+			if name_l.contains(k):
+				return i
+	return 0
+
+## Action: one-click "listen to this computer's audio". Selects a system-output
+## loopback input device and turns audio on (SYSTEM_MIC). With no loopback device
+## present we can't capture output; the status explains how to expose one.
+func use_system_output() -> void:
+	var idx := _find_loopback_index()
+	if idx > 0:
+		input_source = InputSource.SYSTEM_MIC
+		device_choice = idx    # setter selects the device + restarts the tap
+		enabled = true         # setter reconfigures
+		_action_status = "System output ← " + String(_device_options()[idx])
+	else:
+		_action_status = "No loopback device found. Enable 'Stereo Mix' in Windows Sound settings, or install VB-CABLE / BlackHole, then reopen this panel."
 
 ## Private bus for the mic tap, muted so a live microphone never feeds back
 ## into the speakers — the spectrum analyzer effect still sees the signal
@@ -195,6 +263,27 @@ func _teardown_mic() -> void:
 	if _player != null and is_instance_valid(_player):
 		_player.stop()
 
+## Live "is audio getting through?" indicator — a small VU meter plus an explicit
+## no-signal warning, so it's obvious at a glance whether sound is reaching the app.
+func signal_status() -> String:
+	if not enabled:
+		return "Audio off"
+	var lvl := maxf(bass, maxf(mid, treble))
+	var bars := int(round(clampf(lvl, 0.0, 1.0) * 12.0))
+	var meter := "█".repeat(bars) + "░".repeat(12 - bars)
+	if lvl < 0.02:
+		return meter + "   ⚠ no audio detected"
+	return meter + "   ● receiving audio"
+
+## Which OS device the capture is currently pointed at (or the last action hint).
+func device_status() -> String:
+	if _action_status != "":
+		return _action_status
+	if not enabled:
+		return "—"
+	var dev := AudioServer.input_device
+	return dev if dev != "" else "Default"
+
 ## Live status readout for the panel's "status" row.
 func level_status() -> String:
 	if not enabled:
@@ -210,13 +299,20 @@ func get_param_schema() -> Array:
 				"hint": "Tap an audio input and drive audio-reactive parameters"},
 			{"name": "input_source", "type": "enum",
 				"options": ["System (Mic Input)", "Master Bus"],
-				"hint": "System: OS input device — route a loopback device (e.g. BlackHole / Stereo Mix) to react to system audio. Master Bus: whatever Poly-Vis itself plays"},
+				"hint": "System: an OS input device (pick one below). Master Bus: whatever Poly-Vis itself plays"},
+			{"name": "device_choice", "type": "enum", "options": _device_options(),
+				"serialize": false,
+				"hint": "OS input device to capture from. Choose a loopback / Stereo Mix / virtual-cable device to hear this computer's own audio output"},
+			{"name": "use_system_output", "type": "action", "label": "🔊 Capture System Output",
+				"hint": "Auto-pick a loopback device so the visuals react to music / other audio playing on this computer"},
 			{"name": "smoothing", "type": "float", "min": 0.0, "max": 0.98, "step": 0.01},
 			{"name": "bass_gain", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05},
 			{"name": "mid_gain", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05},
 			{"name": "treble_gain", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05},
 			{"name": "beat_sensitivity", "type": "float", "min": 1.0, "max": 3.0, "step": 0.05,
 				"hint": "How far above the rolling bass average a peak must rise to register a beat"},
+			{"name": "device_status", "type": "status", "label": "Input", "interval": 0.5},
+			{"name": "signal_status", "type": "status", "label": "Signal", "interval": 0.1},
 			{"name": "level_status", "type": "status", "label": "Levels", "interval": 0.1},
 		]
 	}]

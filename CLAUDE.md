@@ -768,15 +768,29 @@ dB-normalized over -60..0dB, exponentially smoothed by `smoothing`, each with it
 **off by default** so the app never opens a mic input uninvited. `input_source`
 picks where the analyzer taps: `SYSTEM_MIC` creates a muted private `"AudioReactor"`
 bus and an `AudioStreamPlayer` running an `AudioStreamMicrophone` stream routed to
-it — point the OS default input device at a loopback source (BlackHole / Stereo
-Mix / equivalent) to react to whatever's playing on the system; `MASTER_BUS`
-instead analyzes Poly-Vis's own `"Master"` bus (whatever the app itself plays).
-Both paths lazily attach the spectrum-analyzer effect once and reuse it across
-mode switches. `bind(host)` parents the mic `AudioStreamPlayer` (RefCounted can't
-add children itself) — mirrors `SceneEnvironment.bind(env, host)`. Like the other
-global modules, presets carry no `"audio"` block, so loading one runs
-`reset_defaults()` (audio off). `level_status()` backs a `"status"` schema row for
-a live bass/mid/treble/beat readout in the panel.
+it; `MASTER_BUS` instead analyzes Poly-Vis's own `"Master"` bus (whatever the app
+itself plays). Both paths lazily attach the spectrum-analyzer effect once and reuse
+it across mode switches. **Input capture requires `audio/driver/enable_input=true`
+(set in project.godot)** — without it the OS never opens a capture stream and every
+band reads zero.
+
+**Capturing the computer's audio output.** The `SYSTEM_MIC` path captures whichever
+OS input device `device_choice` selects (`_select_device()` sets
+`AudioServer.input_device`; index 0 = OS default). To react to music/other playback
+the app must capture a **system-output loopback** device — Godot core has no native
+output loopback, so one must be exposed at the OS level (Windows "Stereo Mix", or a
+virtual cable / monitor like VB-CABLE / BlackHole). The **🔊 Capture System Output**
+action (`use_system_output()`) auto-selects one by name-matching
+`get_input_device_list()` (`_find_loopback_index()`) and turns audio on; if none
+exists it reports how to expose one. `device_choice` is a `serialize:false` enum
+whose options are the live device list — it's a machine/session pick, not part of a
+composition. `bind(host)` parents the mic `AudioStreamPlayer` (RefCounted can't add
+children itself) — mirrors `SceneEnvironment.bind(env, host)`. Like the other global
+modules, presets carry no `"audio"` block, so loading one runs `reset_defaults()`
+(audio off; device selection is left intact). Three `"status"` rows back the panel:
+`device_status()` (current input device / last action hint), `signal_status()` (a
+live VU meter + explicit "⚠ no audio detected" warning so it's obvious whether sound
+is reaching the app), and `level_status()` (bass/mid/treble/beat readout).
 
 `VisualizationManager.audio_reactor` holds the instance (set once by Main) and
 `_register()` wires it onto every new `PolyParticles`, `PolyBoids`, or
