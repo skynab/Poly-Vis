@@ -933,9 +933,12 @@ Pulse). Applied by the preset
 dropdown in the panel. Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
 PolyParticles layers — palette-colored disc rain, a `follow_influence` spark
 fountain trailing the cursor, and downward Streak rain — plus a hidden
-follow-mouse influence. Muted Rain is a Neon Rain variant: the same three-layer
-structure but denser/finer (higher counts, smaller `particle_size`, more
-`flow_scale` detail) with a dusty desaturated palette and low brightness/bloom. Aurora also ships a `"scene"` block: a black night sky in
+follow-mouse influence. Muted Rain is a Neon Rain variant with a dusty desaturated
+palette and low brightness/bloom: denser/finer disc + Streak rain layers (higher
+counts, smaller `particle_size`, more `flow_scale` detail), but in place of the
+`follow_influence` spark fountain it pairs a **PolyTrails comet swarm** (16 dusty
+ribbons, motion-reactive `speed_width`/`speed_brightness`) chasing the same hidden
+follow-mouse influence. Aurora also ships a `"scene"` block: a black night sky in
 AURORA background mode (green curtains) with bloom, behind its turbulent
 green-teal particle field. Draped Silk, Sculpted Drape, Glacier Drape,
 and Dune Drape are the PolyCloth showcases, each pairing a warm colormap with a
