@@ -918,5 +918,337 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 8.0
 		}
+	},
+
+	"Murmuration": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBoids",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 6000,
+					"particle_lifetime": 24.0,
+					"emitter_shape": 1,
+					"emitter_extents": [5.0, 4.0, 5.0],
+					"emitter_size": 1.4,
+					"particle_shape": 2,
+					"particle_size": 0.055,
+					"particle_size_curve": false,
+					"direction": [1.0, 0.0, 0.0],
+					"initial_speed": 3.0,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"neighbor_radius": 2.6,
+					"separation": 1.3,
+					"alignment": 2.2,
+					"cohesion": 1.5,
+					"max_speed": 6.5,
+					"wander_speed": 0.7,
+					"drag": 0.12,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 6.5,
+					"particle_brightness": 2.2
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 3.2,
+					"strength": 6.0,
+					"influence_color": [1.0, 0.3, 0.2, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.03, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 12.0
+		}
+	},
+
+	"Wildgrass": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyStrands",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"density": 9000,
+					"extent": 12.0,
+					"blade_length": 2.0,
+					"blade_width": 0.045,
+					"seed": 7,
+					"stiffness": 1.1,
+					"sway_amount": 0.4,
+					"sway_speed": 1.1,
+					"surface_roughness": 0.9,
+					"surface_metallic": 0.0,
+					"colormap": {"preset": 4, "offsets": [], "colors": []},
+					"base_color": [0.1, 0.3, 0.12, 1.0],
+					"tip_color": [0.7, 0.9, 0.35, 1.0],
+					"brightness": 1.15,
+					"contrast": 1.1,
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"rim_strength": 0.4,
+					"rim_power": 3.0,
+					"rim_color": [0.9, 1.0, 0.7, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.5, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 4.0,
+					"strength": 3.5,
+					"influence_color": [1.0, 0.9, 0.4, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.5, 0.7, 0.85, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.25
+		},
+		"camera": {
+			"target": [0.0, 0.8, 0.0],
+			"distance": 11.0
+		}
+	},
+
+	"Shatter": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyVoronoi",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"subdivisions": 3,
+					"radius": 1.8,
+					"noise_amplitude": 0.28,
+					"noise_frequency": 1.1,
+					"noise_seed": 42,
+					"cell_size": 0.16,
+					"shatter_amount": 2.0,
+					"gap_falloff": 2.2,
+					"base_color": [0.05, 0.03, 0.08, 1.0],
+					"surface_roughness": 0.4,
+					"surface_metallic": 0.35,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"color_source": 4,
+					"color_min": 0.0,
+					"color_max": 1.4,
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"contrast": 1.15,
+					"brightness": 1.4,
+					"rim_strength": 0.8,
+					"rim_power": 3.0,
+					"rim_color": [1.0, 0.5, 0.2, 1.0],
+					"translucency": 0.0
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.2,
+					"strength": 4.5,
+					"influence_color": [1.0, 0.55, 0.15, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	"Signal Wall": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyLightField",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"grid_width": 56,
+					"grid_height": 32,
+					"cell_size": 0.18,
+					"cell_fill": 0.82,
+					"falloff": 2.5,
+					"cell_gain": 3.5,
+					"idle_brightness": 0.12,
+					"shimmer_amount": 0.35,
+					"shimmer_speed": 2.2,
+					"tint_strength": 0.85,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"base_color": [0.02, 0.02, 0.05, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.6,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.7, 0.2, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.0, 0.0, 0.0, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 10.0
+		}
+	},
+
+	"Comet Swarm": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTrails",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"strand_count": 18,
+					"segments": 110,
+					"sample_hz": 60.0,
+					"width": 0.09,
+					"spread": 1.6,
+					"seed": 13,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"brightness": 2.4,
+					"opacity": 1.0,
+					"fade": 2.4,
+					"base_color": [1.0, 0.6, 0.2, 1.0],
+					"influence_tint": 0.8,
+					"speed_width_amount": 1.4,
+					"speed_brightness_amount": 1.2,
+					"speed_smoothing": 0.5
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.0,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.85, 0.4, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 9.0
+		}
+	},
+
+	"Lava Lamp": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMetaballs",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"bounds": 14.0,
+					"blob_radius": 1.3,
+					"smoothness": 1.6,
+					"motion_stretch": 0.8,
+					"quality": 120,
+					"surface_eps": 0.01,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"color_source": 0,
+					"color_min": -3.0,
+					"color_max": 3.0,
+					"base_color": [1.0, 0.35, 0.05, 1.0],
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"contrast": 1.1,
+					"brightness": 1.4,
+					"surface_roughness": 0.5,
+					"surface_metallic": 0.0,
+					"rim_strength": 0.8,
+					"rim_power": 2.5,
+					"rim_color": [1.0, 0.5, 0.1, 1.0],
+					"translucency": 0.4
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, -2.2, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.6,
+					"strength": 2.2,
+					"influence_color": [1.0, 0.6, 0.1, 1.0],
+					"show_visual": false,
+					"follow_mouse": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 2.2, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.6,
+					"strength": 2.2,
+					"influence_color": [1.0, 0.8, 0.2, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.04, 0.01, 0.0, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 9.0
+		}
 	}
 }

@@ -868,8 +868,9 @@ and UndoHistory. Full shortcut list in the script header comment.
 ### BuiltInPresets
 Const dictionary of CompositionIO-compatible scenes (Default, Neon Rain, Muted
 Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Crystal
-Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs). Applied by the preset dropdown in the
-panel. Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
+Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
+Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp). Applied by the preset
+dropdown in the panel. Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
 PolyParticles layers — palette-colored disc rain, a `follow_influence` spark
 fountain trailing the cursor, and downward Streak rain — plus a hidden
 follow-mouse influence. Muted Rain is a Neon Rain variant: the same three-layer
@@ -892,6 +893,18 @@ Ribbon Chase is the PolyTrails showcase: ten rainbow ribbons chasing a hidden
 follow-mouse influence over a dark room with bloom. Merging Blobs is the
 PolyMetaballs showcase: two hidden influences (one static, one follow-mouse) over
 a dark room with bloom — drag the cursor into the static blob to fuse them.
+
+The six newer-visual showcases, each with a hidden follow-mouse influence over a
+`"scene"` block: **Murmuration** (PolyBoids) — a 6k Shard flock coloured by
+velocity that flees a `mode: 1` REPEL predator on the cursor. **Wildgrass**
+(PolyStrands) — a green-teal blade meadow under a blue sky that combs toward the
+cursor. **Shatter** (PolyVoronoi) — a fractured icosphere whose seams glow
+(magma, `color_source` Shatter) as the influence cracks it open. **Signal Wall**
+(PolyLightField) — a 56×32 LED grid that lights magma-hot where the cursor
+passes. **Comet Swarm** (PolyTrails) — 18 fiery ribbons with motion reactivity
+(`speed_width`/`speed_brightness`) chasing the cursor. **Lava Lamp**
+(PolyMetaballs) — warm translucent height-coloured blobs merging between a static
+lower influence and a follow-mouse upper one.
 
 ---
 
