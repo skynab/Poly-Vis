@@ -1250,5 +1250,146 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 9.0
 		}
+	},
+
+	"Music Sphere": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMesh",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"subdivisions": 4,
+					"radius": 1.7,
+					"noise_amplitude": 0.45,
+					"noise_frequency": 0.85,
+					"noise_seed": 5,
+					"render_mode": 0,
+					"base_color": [0.15, 0.45, 1.0, 1.0],
+					"surface_roughness": 0.35,
+					"surface_metallic": 0.25,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_source": 2,
+					"color_min": -1.0,
+					"color_max": 1.0,
+					"contrast": 1.1,
+					"brightness": 1.7,
+					"rim_strength": 1.4,
+					"rim_power": 3.0,
+					"rim_color": [0.5, 0.85, 1.0, 1.0],
+					"translucency": 0.15,
+					"animate": true,
+					"anim_amplitude": 0.35,
+					"anim_frequency": 1.0,
+					"anim_speed": 0.8
+				}
+			},
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 4000,
+					"particle_lifetime": 5.0,
+					"emitter_shape": 1,
+					"emitter_extents": [3.2, 3.2, 3.2],
+					"emitter_size": 1.0,
+					"particle_shape": 4,
+					"particle_size": 0.05,
+					"particle_size_curve": true,
+					"particle_rotation_speed": 1.0,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.2,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.6,
+					"flow_speed": 0.35,
+					"turbulence": 2.0,
+					"drag": 0.5,
+					"flow_seed": 9,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 4.0,
+					"particle_brightness": 1.4,
+					"brightness_audio_band": 1,
+					"brightness_audio_amount": 3.0
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7,
+			"beat_bloom_amount": 4.0
+		},
+		"audio": {
+			"enabled": true,
+			"input_source": 0,
+			"smoothing": 0.8,
+			"bass_gain": 1.5,
+			"mid_gain": 1.0,
+			"treble_gain": 1.0,
+			"beat_sensitivity": 1.25
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	"Mic Pulse": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 7000,
+					"particle_lifetime": 6.0,
+					"emitter_shape": 1,
+					"emitter_extents": [3.0, 3.0, 3.0],
+					"emitter_size": 1.2,
+					"particle_shape": 0,
+					"particle_size": 0.055,
+					"particle_size_curve": false,
+					"particle_rotation_speed": 0.5,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.3,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.7,
+					"flow_speed": 0.45,
+					"turbulence": 3.0,
+					"drag": 0.4,
+					"flow_seed": 17,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"color_source": 2,
+					"color_min": 0.0,
+					"color_max": 1.0,
+					"particle_brightness": 1.1,
+					"brightness_audio_band": 2,
+					"brightness_audio_amount": 3.2
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6,
+			"beat_bloom_amount": 2.0
+		},
+		"audio": {
+			"enabled": true,
+			"input_source": 0,
+			"smoothing": 0.65,
+			"bass_gain": 1.0,
+			"mid_gain": 1.7,
+			"treble_gain": 1.3,
+			"beat_sensitivity": 1.3
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
 	}
 }

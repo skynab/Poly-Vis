@@ -889,7 +889,8 @@ and UndoHistory. Full shortcut list in the script header comment.
 Const dictionary of CompositionIO-compatible scenes (Default, Neon Rain, Muted
 Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Crystal
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
-Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp). Applied by the preset
+Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
+Pulse). Applied by the preset
 dropdown in the panel. Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
 PolyParticles layers — palette-colored disc rain, a `follow_influence` spark
 fountain trailing the cursor, and downward Streak rain — plus a hidden
@@ -925,6 +926,20 @@ passes. **Comet Swarm** (PolyTrails) — 18 fiery ribbons with motion reactivity
 (`speed_width`/`speed_brightness`) chasing the cursor. **Lava Lamp**
 (PolyMetaballs) — warm translucent height-coloured blobs merging between a static
 lower influence and a follow-mouse upper one.
+
+Two audio-reactive showcases ship an `"audio"` block with `enabled: true` +
+`input_source: 0` (System / mic-input) so they start reacting on load — the only
+built-in presets that do (every other preset carries no `"audio"` block, so audio
+resets off). **Music Sphere** (system audio → PolyMesh) — a bright ICE-tinted poly
+sphere whose glow flares on the beat via `SceneEnvironment.beat_bloom_amount`,
+wrapped in a bass-reactive spark aura (`brightness_audio_band: Bass`); tuned for
+music, so point the OS default input at a loopback device (BlackHole / Stereo Mix).
+**Mic Pulse** (microphone → PolyParticles) — a rainbow particle field whose
+brightness rides the mid band (`brightness_audio_band: Mid`), so it pulses to a
+voice on the actual mic. Both use the same `input_source: 0` (the AudioReactor has
+no device picker — system-audio vs mic is an OS routing choice for the default
+input); PolyMesh has no direct audio param, hence the sphere reacts through
+beat-bloom + the reactive aura rather than a geometry uniform.
 
 ---
 
