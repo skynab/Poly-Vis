@@ -527,12 +527,15 @@ means `set_preset` won't overwrite the loaded gradient). Gradient-editor edits a
 not routed through UndoHistory (see Known limitations).
 
 Panel top-to-bottom: title → object selector → add/remove → preset/save/load/dup
-→ capture/record → status line → hint bar → camera → scene → audio reactivity →
-HUD logo → selection ring → LED wall → auto-bind rigid bodies → auto-bind skeleton
-→ two-hand control → post FX → performance (render scale) → object sections.
-Camera/scene/audio/hud/gizmo/wall/auto-bind/skeleton-bind/two-hand/postfx/perf are
-global modules in a static area; managed-object controls render in `_object_host` below
-them.
+→ capture/record → status line → hint bar → Scene → LED Wall → HUD Logo → Fog →
+Audio Reactivity → camera → selection ring → auto-bind rigid bodies → auto-bind
+skeleton → two-hand control → post FX → performance (render scale) → object
+sections. The first five sections are given an explicit order in `_build_base`;
+SceneEnvironment's schema carries both "Scene" and "Fog", so `_populate`'s optional
+`only` title-filter splits them (Scene near the top, Fog after the HUD). The rest
+follow in module order. Camera/scene/audio/hud/gizmo/wall/auto-bind/skeleton-bind/
+two-hand/postfx/perf are global modules in a static area; managed-object controls
+render in `_object_host` below them.
 
 ### HudLogo
 `CanvasLayer` overlay showing a logo over the front of the view. Bundles the

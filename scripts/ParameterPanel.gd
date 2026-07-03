@@ -229,20 +229,27 @@ func _build_base() -> void:
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_body.add_child(tabs)
 
-	# --- Global tab: camera / scene / audio / hud / gizmo / wall / auto-bind ---
+	# --- Global tab ---
+	# Explicit section order: Scene → LED Wall → HUD Logo → Fog → Audio Reactivity,
+	# then everything else. SceneEnvironment's schema carries both "Scene" and "Fog"
+	# sections, so they're populated separately (filtered by title) to let Fog sit
+	# after the HUD rather than immediately under Scene.
 	var global_content := _make_scroll_tab(tabs, "Global")
-	if _camera and _camera.has_method("get_param_schema"):
-		_populate(global_content, _camera, _camera.get_param_schema())
 	if _scene and _scene.has_method("get_param_schema"):
-		_populate(global_content, _scene, _scene.get_param_schema())
-	if _audio and _audio.has_method("get_param_schema"):
-		_populate(global_content, _audio, _audio.get_param_schema())
-	if _hud and _hud.has_method("get_param_schema"):
-		_populate(global_content, _hud, _hud.get_param_schema())
-	if _gizmo and _gizmo.has_method("get_param_schema"):
-		_populate(global_content, _gizmo, _gizmo.get_param_schema())
+		_populate(global_content, _scene, _scene.get_param_schema(), ["Scene"])
 	if _wall and _wall.has_method("get_param_schema"):
 		_populate(global_content, _wall, _wall.get_param_schema())
+	if _hud and _hud.has_method("get_param_schema"):
+		_populate(global_content, _hud, _hud.get_param_schema())
+	if _scene and _scene.has_method("get_param_schema"):
+		_populate(global_content, _scene, _scene.get_param_schema(), ["Fog"])
+	if _audio and _audio.has_method("get_param_schema"):
+		_populate(global_content, _audio, _audio.get_param_schema())
+	# Everything else, in the original relative order.
+	if _camera and _camera.has_method("get_param_schema"):
+		_populate(global_content, _camera, _camera.get_param_schema())
+	if _gizmo and _gizmo.has_method("get_param_schema"):
+		_populate(global_content, _gizmo, _gizmo.get_param_schema())
 	if _influence_ctrl and _influence_ctrl.has_method("get_param_schema"):
 		_populate(global_content, _influence_ctrl, _influence_ctrl.get_param_schema())
 	if _skel_bind and _skel_bind.has_method("get_param_schema"):
@@ -470,8 +477,13 @@ func _show_status(msg: String) -> void:
 # ---------------------------------------------------------------------------
 # Schema -> controls
 # ---------------------------------------------------------------------------
-func _populate(host: VBoxContainer, obj: Object, schema: Array) -> void:
+## Render an object's schema into `host`. When `only` is non-empty, only sections
+## whose title is in it are rendered (used to split SceneEnvironment's Scene / Fog
+## sections into different spots in the global order); empty renders every section.
+func _populate(host: VBoxContainer, obj: Object, schema: Array, only: Array = []) -> void:
 	for section in schema:
+		if not only.is_empty() and not (section["title"] in only):
+			continue
 		var body := _add_section(host, section["title"])
 		for prop in section["props"]:
 			_add_control(body, obj, prop)
