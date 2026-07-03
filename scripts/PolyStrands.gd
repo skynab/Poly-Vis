@@ -29,6 +29,7 @@ const SEGMENTS := 5
 ## blade_length.
 @export_range(0.01, 0.5) var blade_width: float = 0.08: set = set_blade_width
 ## Random seed for blade placement, orientation and height variation.
+@warning_ignore("shadowed_global_identifier")  # "seed" is also a built-in; kept for the serialized param name
 @export var seed: int = 0: set = set_seed
 
 @export_group("Motion")

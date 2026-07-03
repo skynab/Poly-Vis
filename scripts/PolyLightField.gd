@@ -89,12 +89,12 @@ func rebuild() -> void:
 	rng.seed = 12345
 	var x0 := -(cols - 1) * 0.5 * cell_size
 	var y0 := -(rows - 1) * 0.5 * cell_size
-	var basis := Basis()
+	var cell_basis := Basis()  # not `basis` — Node3D already has a `basis` property
 	var idx := 0
 	for row in rows:
 		for col in cols:
 			var pos := Vector3(x0 + col * cell_size, y0 + row * cell_size, 0.0)
-			mm.set_instance_transform(idx, Transform3D(basis, pos))
+			mm.set_instance_transform(idx, Transform3D(cell_basis, pos))
 			# custom: x = shimmer phase, yz = normalized grid coords, w = spare seed.
 			mm.set_instance_custom_data(idx, Color(rng.randf(),
 					float(col) / float(maxi(cols - 1, 1)),

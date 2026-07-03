@@ -149,8 +149,10 @@ func _displace_vertices() -> void:
 ## then bake per-cell centroids + ids. Cell count derives from cell_size but is
 ## capped so cells keep at least ~2 triangles each. Deterministic from noise_seed.
 func _assign_cells() -> void:
+	@warning_ignore("integer_division")  # _faces.size() is always a multiple of 3
 	var tri_count := _faces.size() / 3
 	var target := int(round(6.0 + (1.0 - clampf(cell_size, 0.05, 1.0)) * 260.0))
+	@warning_ignore("integer_division")  # cap of ~2 triangles per cell, integer by intent
 	var num_cells := clampi(target, 6, max(6, tri_count / 2))
 
 	var rng := RandomNumberGenerator.new()
@@ -209,6 +211,7 @@ func _build_fractured_surface() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
+	@warning_ignore("integer_division")  # _faces.size() is always a multiple of 3
 	for ti in _faces.size() / 3:
 		var f := ti * 3
 		var cc := _tri_centroid[ti]

@@ -32,6 +32,7 @@ const MAX_INFLUENCES := 8
 ## anchor (one influence, or attach_to) this is what keeps strands from overlapping.
 @export_range(0.0, 4.0) var spread: float = 0.6: set = set_spread
 ## Random seed for the per-strand fan-out offsets — change for a different spray.
+@warning_ignore("shadowed_global_identifier")  # "seed" is also a built-in; kept for the serialized param name
 @export var seed: int = 0: set = set_seed
 
 @export_group("Anchor")
