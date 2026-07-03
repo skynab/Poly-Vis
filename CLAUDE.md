@@ -791,7 +791,13 @@ it; `MASTER_BUS` instead analyzes Poly-Vis's own `"Master"` bus (whatever the ap
 itself plays). Both paths lazily attach the spectrum-analyzer effect once and reuse
 it across mode switches. **Input capture requires `audio/driver/enable_input=true`
 (set in project.godot)** — without it the OS never opens a capture stream and every
-band reads zero.
+band reads zero. `_ensure_mic()` guards both preconditions before calling `play()` —
+input enabled at the project level, and a real capture device present (a bare
+`["Default"]` device list means none) — and skips + reports via `device_status()`
+instead of letting `AudioStreamMicrophone.play()` throw a driver-level
+`init_input_device` error. This keeps the auto-enabling audio presets quiet on
+machines with no mic/loopback (they just show "no audio detected"); the error can't
+be caught in GDScript, so it must be avoided by not attempting capture.
 
 **Capturing the computer's audio output.** The `SYSTEM_MIC` path captures whichever
 OS input device `device_choice` selects (`_select_device()` sets

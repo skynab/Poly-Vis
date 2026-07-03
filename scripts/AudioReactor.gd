@@ -166,6 +166,7 @@ func _reconfigure() -> void:
 	if not enabled:
 		_teardown_mic()
 		_spectrum = null
+		_action_status = ""  # drop any "no device" notice while off
 		return
 	match input_source:
 		InputSource.MASTER_BUS:
@@ -250,6 +251,20 @@ func _ensure_spectrum_effect(bus_idx: int) -> AudioEffectSpectrumAnalyzerInstanc
 func _ensure_mic() -> void:
 	if _host == null or not _host.is_inside_tree():
 		return
+	# Starting an AudioStreamMicrophone throws a driver-level "init_input_device"
+	# error (WASAPI/ALSA/CoreAudio) when capture can't be opened — which happens on
+	# any machine with no usable input device (no mic, no loopback). GDScript can't
+	# catch that C++ error, so guard the two preconditions instead, and surface the
+	# reason in the status row rather than spamming the console: input must be enabled
+	# at the project level, and the OS must expose a real capture device (a bare
+	# ["Default"] list means there's none behind it).
+	if not ProjectSettings.get_setting("audio/driver/enable_input", false):
+		_action_status = "Audio input disabled — set audio/driver/enable_input in Project Settings and restart."
+		return
+	var devs := AudioServer.get_input_device_list()
+	if devs.is_empty() or (devs.size() == 1 and String(devs[0]) == "Default"):
+		_action_status = "No audio input device — connect a mic or enable a loopback (Stereo Mix / VB-CABLE), then re-enable audio."
+		return
 	if _player == null or not is_instance_valid(_player):
 		_player = AudioStreamPlayer.new()
 		_player.name = "AudioReactorMic"
@@ -258,6 +273,7 @@ func _ensure_mic() -> void:
 	_player.bus = BUS_NAME
 	if not _player.playing:
 		_player.play()
+	_action_status = ""  # started OK — clear any earlier "no device" notice
 
 func _teardown_mic() -> void:
 	if _player != null and is_instance_valid(_player):
