@@ -1738,5 +1738,68 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 12.0
 		}
+	},
+
+	# PolyArc showcase: crackling lightning between three (hidden) influences over a
+	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
+	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and
+	# morphs as you move the cursor. The arcs glow toward their endpoint colors.
+	"Arc Storm": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyArc",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"max_distance": 0.0,
+					"segments": 22,
+					"jitter": 0.32,
+					"width": 0.04,
+					"flicker_hz": 26.0,
+					"flicker": 0.45,
+					"branches": 3,
+					"branch_length": 0.45,
+					"seed": 5,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"brightness": 2.4,
+					"opacity": 0.95,
+					"base_color": [0.7, 0.85, 1.0, 1.0],
+					"influence_tint": 0.6
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [-2.6, -1.4, 0.0],
+				"params": {
+					"enabled": true, "mode": 0, "radius": 1.2, "strength": 1.0,
+					"influence_color": [0.5, 0.8, 1.0, 1.0], "show_visual": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [2.6, -1.4, 0.0],
+				"params": {
+					"enabled": true, "mode": 0, "radius": 1.2, "strength": 1.0,
+					"influence_color": [0.7, 0.6, 1.0, 1.0], "show_visual": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 1.8, 0.0],
+				"params": {
+					"enabled": true, "mode": 0, "radius": 1.2, "strength": 1.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0], "follow_mouse": true, "show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 1.1
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 8.5
+		}
 	}
 }

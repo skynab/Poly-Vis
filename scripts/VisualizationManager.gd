@@ -39,7 +39,7 @@ func is_managed(node: Node) -> bool:
 		or node is PolyTrails or node is PolyMetaballs or node is PolyStrands \
 		or node is PolyBoids or node is PolyVoronoi or node is PolyLightField \
 		or node is PolyPlexus or node is PolyFluid or node is PolyRipple \
-		or node is InfluenceObject
+		or node is PolyArc or node is InfluenceObject
 
 # --- undo-free spawn primitives --------------------------------------------
 # These add an object without recording an undo step. Used by CompositionIO
@@ -80,6 +80,9 @@ func spawn_fluid() -> Node3D:
 
 func spawn_ripple() -> Node3D:
 	return _register(PolyRipple.new())
+
+func spawn_arc() -> Node3D:
+	return _register(PolyArc.new())
 
 ## `select_after` is false for influences spawned silently by
 ## InfluenceController's auto-bind (so a newly-streamed rigid body doesn't
@@ -129,6 +132,9 @@ func add_fluid() -> Node3D:
 func add_ripple() -> Node3D:
 	return _record_add(spawn_ripple())
 
+func add_arc() -> Node3D:
+	return _record_add(spawn_arc())
+
 func add_influence(select_after: bool = true) -> Node3D:
 	return _record_add(spawn_influence(select_after))
 
@@ -176,6 +182,8 @@ func _type_label(obj: Node) -> String:
 		return "PolyFluid"
 	if obj is PolyRipple:
 		return "PolyRipple"
+	if obj is PolyArc:
+		return "PolyArc"
 	if obj is InfluenceObject:
 		return "Influence"
 	return "Object"

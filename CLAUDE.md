@@ -349,6 +349,27 @@ Schema-driven serialization; the **Constellation** preset pairs it with a hidden
 follow-mouse influence over a dark room with bloom (drag the cursor to gather the
 web).
 
+### PolyArc
+`MeshInstance3D` rendering **crackling lightning arcs between influences** — the
+interaction counterpart that pairs with two tracked hands (or a static anchor + a
+follow-mouse cursor) and the clap gesture. Each frame `_rebuild_mesh()` draws a
+jagged bolt between every pair of active influences (optionally only those within
+`max_distance`) as one camera-facing `ImmediateMesh` (like PolyTrails/PolyPlexus).
+`_emit_bolt()` builds a fractal-displaced midline — interior points pushed
+perpendicular to the line by `jitter × length`, strongest mid-span (`sin(t·π)` bell)
+— plus `branches` forking side-bolts off random points. The displacement RNG is
+reseeded from the current **flicker window** (`hash([seed, int(time·flicker_hz)])`),
+so the bolt holds a shape briefly then snaps to a new one (the electric crackle),
+while its endpoints still read the live influence positions each frame (so it tracks
+moving influences smoothly); a per-window `flicker` also modulates `brightness`.
+`poly_arc.gdshader` colors the ribbon through the shared `GradientColormap` and tints
+it toward its endpoint influences' colors (`u_influence_*`), blooming when
+`brightness > 1`. Needs **≥ 2 active influences** to draw anything (fewer → empty).
+Color params push to the shader (`_apply_color`); geometry is rebuilt every frame, so
+those params are just read live. Schema-driven serialization; the **Arc Storm** preset
+seeds it with three hidden influences (two static anchors + one follow-mouse) over a
+near-black bloomed room, so a triangle of lightning re-forms and morphs as you drag.
+
 ### PolyFluid
 `MeshInstance3D` (a flat `QuadMesh`) rendering an **interactive 2D Gray-Scott
 reaction-diffusion "dye pool"** — the touch-the-wall-and-paint-fluid piece. The
@@ -1025,13 +1046,15 @@ Const dictionary of CompositionIO-compatible scenes (Default, Neon Rain, Muted
 Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Crystal
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
-Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool).
-Applied by the preset dropdown in the panel. **Constellation** is the PolyPlexus showcase: a
+Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
+Arc Storm). Applied by the preset dropdown in the panel. **Constellation** is the PolyPlexus showcase: a
 drifting node web over a dark room with bloom, gathered by a hidden follow-mouse
 influence. **Dye Pool** is the PolyFluid showcase: a magma-colored Gray-Scott
 reaction-diffusion field on a dark bloomed backdrop that you paint into with a hidden
 follow-mouse influence. **Ripple Pool** is the PolyRipple showcase: a lit metallic-blue
 wave height-field plane you trail a wake across with a hidden follow-mouse influence.
+**Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
+influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
 vignette + a logo watermark); **Ember Haze** enables volumetric `"scene"` fog; and
 **Drifting Nebula** uses the Noise sky background (`background_mode: 1`). Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
@@ -1186,6 +1209,14 @@ the colormap lookup) and the link/node alpha into `UV.y` (→ `v_alpha`: link
 closeness, 1 for a node dot); the fragment stage tints toward a nearby influence's
 color (`u_influence_tint`) and outputs `ALBEDO = col * u_brightness` (>1 blooms) with
 `ALPHA = v_alpha * u_opacity`. No animation uniform — all motion is CPU-side.
+
+### poly_arc.gdshader (spatial)
+PolyArc's lightning-ribbon shader — effectively identical to `poly_plexus`
+(`render_mode cull_disabled, unshaded, blend_mix, depth_draw_never,
+shadows_disabled`; colormap by `v_t` = UV.x, `v_alpha` = UV.y, influence tint toward
+the bolt's endpoint influences via `u_influence_*`, `ALBEDO = col * u_brightness` for
+the glow). The jagged, per-frame re-randomized bolt geometry is built entirely on the
+CPU (PolyArc.gd); this shader only colors it.
 
 ### poly_fluid_sim.gdshader (canvas_item)
 PolyFluid's Gray-Scott **reaction-diffusion step**, run on a `ColorRect` inside a
