@@ -1628,5 +1628,61 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 10.0
 		}
+	},
+
+	# PolyFluid showcase: a living Gray-Scott reaction-diffusion "dye pool" (magma
+	# colors) on a dark, bloomed backdrop, facing the camera head-on. A hidden
+	# follow-mouse influence splats dye wherever the cursor goes (attract) — drag to
+	# paint into the pattern and watch the reaction carry it. A central seed keeps it
+	# alive when idle. Coral pattern by default.
+	"Dye Pool": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyFluid",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"resolution": 256,
+					"size": 6.0,
+					"pattern": 0,
+					"feed": 0.0545,
+					"kill": 0.062,
+					"diffusion_u": 1.0,
+					"diffusion_v": 0.5,
+					"time_scale": 1.0,
+					"inject_amount": 1.0,
+					"seed_radius": 0.06,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"dye_gain": 2.8,
+					"brightness": 1.35,
+					"contrast": 1.0,
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"base_color": [0.01, 0.005, 0.02, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.1,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.8, 0.4, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.005, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.8
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
 	}
 }

@@ -197,6 +197,8 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_lightfield()
 		"PolyPlexus":
 			obj = manager.spawn_plexus()
+		"PolyFluid":
+			obj = manager.spawn_fluid()
 		"Influence":
 			obj = manager.spawn_influence()
 		_:

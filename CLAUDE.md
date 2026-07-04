@@ -349,6 +349,37 @@ Schema-driven serialization; the **Constellation** preset pairs it with a hidden
 follow-mouse influence over a dark room with bloom (drag the cursor to gather the
 web).
 
+### PolyFluid
+`MeshInstance3D` (a flat `QuadMesh`) rendering an **interactive 2D Gray-Scott
+reaction-diffusion "dye pool"** — the touch-the-wall-and-paint-fluid piece. The
+simulation runs **entirely on the GPU** via **two ping-pong `SubViewport`s**
+(`_sub_a`/`_sub_b`, built by `_make_sim_viewport`): each holds a full-rect
+`ColorRect` running `poly_fluid_sim.gdshader`, and each steps every frame by reading
+the **other** viewport's `ViewportTexture` (`u_state`) — Godot's Vulkan backend
+forbids a viewport sampling its own render target (a single self-feedback viewport
+raises "same texture in framebuffer attachment and a uniform"), so ping-ponging
+avoids it. State is `R = U` substrate, `G = V` visible dye, with
+`render_target_update_mode = ALWAYS`, `clear_mode = NEVER` and `use_hdr_2d = true`
+(8-bit render targets make Gray-Scott band/stall). The display quad samples `_sub_b`
+(one substep ahead); uniform pushes go to both viewports via the `_sims` array. The field is a **torus** (neighbour sampling wraps via
+`fract()`), and a one-frame `u_reset` pulse (held by `_reset_countdown`, driven by
+`_ready` and the **Reset Field** action) fills `U=1`/`V=0` with a central seed blob
+so a pattern always grows. The visible quad runs `poly_fluid.gdshader`, sampling the
+same state texture's `V` channel and mapping it through the shared `GradientColormap`
+(+ `dye_gain`/`contrast`/`posterize`/`brightness`). **Influence interaction:**
+`set_influences()` maps each active influence to the field's 0..1 UV via `to_local()`
+(matching the display shader's `VERTEX.xy / u_size + 0.5`, so no reliance on QuadMesh
+UVs) and pushes it to the sim shader, which **splats dye** (attract, +strength) or
+**erases** it (repel, −strength) in a soft disk — smear the cursor / a tracked hand
+through the pattern and the reaction carries it. `pattern` presets set famous
+feed/kill regimes (Coral / Mitosis / Maze / Spots / Worms); `feed`/`kill`/
+`diffusion_*`/`time_scale` are the reaction knobs, `resolution` the grid size (GPU —
+cheap). The only per-frame CPU work is pushing uniforms. Schema-driven serialization
+(the `reset_field` action is skipped like other actions); the **Dye Pool** preset
+pairs it with a hidden follow-mouse influence + magma colormap over a dark bloomed
+backdrop (orbit head-on for the full flat-field view, since the quad faces +Z while
+the default camera sits at a 3/4 angle).
+
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
 zooms. Exposes `get_param_schema()` so the panel shows camera controls alongside
@@ -969,9 +1000,12 @@ Const dictionary of CompositionIO-compatible scenes (Default, Neon Rain, Muted
 Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Crystal
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
-Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation). Applied by the preset
-dropdown in the panel. **Constellation** is the PolyPlexus showcase: a drifting
-node web over a dark room with bloom, gathered by a hidden follow-mouse influence.
+Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool). Applied by
+the preset dropdown in the panel. **Constellation** is the PolyPlexus showcase: a
+drifting node web over a dark room with bloom, gathered by a hidden follow-mouse
+influence. **Dye Pool** is the PolyFluid showcase: a magma-colored Gray-Scott
+reaction-diffusion field on a dark bloomed backdrop that you paint into with a hidden
+follow-mouse influence.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
 vignette + a logo watermark); **Ember Haze** enables volumetric `"scene"` fog; and
 **Drifting Nebula** uses the Noise sky background (`background_mode: 1`). Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
@@ -1126,6 +1160,26 @@ the colormap lookup) and the link/node alpha into `UV.y` (→ `v_alpha`: link
 closeness, 1 for a node dot); the fragment stage tints toward a nearby influence's
 color (`u_influence_tint`) and outputs `ALBEDO = col * u_brightness` (>1 blooms) with
 `ALPHA = v_alpha * u_opacity`. No animation uniform — all motion is CPU-side.
+
+### poly_fluid_sim.gdshader (canvas_item)
+PolyFluid's Gray-Scott **reaction-diffusion step**, run on a `ColorRect` inside a
+ping-pong `SubViewport` pair (not a scene-visible shader). `render_mode unshaded`. It
+samples the *other* viewport's texture from last frame (`u_state`, R=U/G=V) with a
+`fract()`-wrapped 9-tap Laplacian (orthogonal 0.2, diagonal 0.05, centre −1),
+advances `U`/`V` by the Gray-Scott equations (`u_feed`/`u_kill`/`u_du`/`u_dv`/`u_dt`),
+then splats/erases `V` at each mapped influence (`u_inject_*`, signed strength). A
+`u_reset` branch writes the initial `U=1`/`V=0` + central seed blob. Output `COLOR.rg`
+is the new state. Torus topology, so patterns wrap seamlessly at the edges.
+
+### poly_fluid.gdshader (spatial)
+PolyFluid's **display** shader — `render_mode unshaded, cull_disabled,
+shadows_disabled` on the visible quad. The vertex stage derives `v_uv =
+VERTEX.xy / u_size + 0.5` (the same mapping the CPU uses to place influences, so no
+QuadMesh-UV dependence); the fragment stage reads the sim state texture's `V` channel
+(`u_state.g`), lifts it by `u_gain`, applies the shared `u_contrast`/`u_posterize`
+conventions, maps it through `u_colormap` (else a `u_base_color`→white ramp), and
+outputs `ALBEDO = col * u_brightness` (>1 blooms). Opaque; no influence loop here
+(the interaction happens in the sim shader).
 
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,
