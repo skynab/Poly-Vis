@@ -1384,5 +1384,199 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 7.0
 		}
+	},
+
+	# Post-processing showcase: depth of field, film grain, chromatic aberration,
+	# vignette and a warm color grade over a single animating mesh, plus a HUD logo
+	# watermark (the only preset that ships a "postfx" or "hud" block).
+	"Cinematic": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMesh",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"subdivisions": 4,
+					"radius": 1.7,
+					"noise_amplitude": 0.4,
+					"noise_frequency": 1.1,
+					"noise_seed": 12,
+					"render_mode": 0,
+					"base_color": [0.5, 0.12, 0.08, 1.0],
+					"surface_roughness": 0.4,
+					"surface_metallic": 0.3,
+					"colormap": {"preset": 2, "offsets": [], "colors": []},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 1.0,
+					"contrast": 1.1,
+					"brightness": 1.3,
+					"rim_strength": 1.2,
+					"rim_power": 3.5,
+					"rim_color": [1.0, 0.7, 0.5, 1.0],
+					"translucency": 0.1,
+					"animate": true,
+					"anim_amplitude": 0.28,
+					"anim_frequency": 1.2,
+					"anim_speed": 0.5
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.4,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.55, 0.3, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.02, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"postfx": {
+			"enabled": true,
+			"vignette_amount": 0.45,
+			"vignette_softness": 0.5,
+			"dof_amount": 0.5,
+			"focus_distance": 6.5,
+			"focus_range": 2.5,
+			"mb_amount": 0.0,
+			"aberration_amount": 0.15,
+			"grain_amount": 0.08,
+			"grain_speed": 1.0,
+			"color_grade_enabled": true,
+			"grade_contrast": 1.12,
+			"grade_saturation": 1.15,
+			"grade_tint": [1.0, 0.96, 0.9, 1.0]
+		},
+		"hud": {
+			"enabled": true,
+			"logo": 0,
+			"corner": 3,
+			"size_scale": 0.12,
+			"opacity": 0.85,
+			"margin": 24.0,
+			"shadow_enabled": true,
+			"shadow_color": [0.0, 0.0, 0.0, 0.5],
+			"shadow_offset_x": 6.0,
+			"shadow_offset_y": 6.0,
+			"shadow_blur": 4.0
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.5
+		}
+	},
+
+	# Volumetric fog showcase: a self-lit warm haze (fog_emission) over a dark room
+	# with rising embers blooming through it (the only preset that enables fog).
+	"Ember Haze": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, -2.0, 0.0],
+				"params": {
+					"count": 5000,
+					"particle_lifetime": 7.0,
+					"emitter_shape": 2,
+					"emitter_extents": [4.0, 0.3, 4.0],
+					"emitter_size": 1.0,
+					"particle_shape": 0,
+					"particle_size": 0.045,
+					"particle_size_curve": true,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.5,
+					"spread": 0.4,
+					"gravity": [0.0, 0.15, 0.0],
+					"flow_scale": 0.5,
+					"flow_speed": 0.3,
+					"turbulence": 2.5,
+					"drag": 0.3,
+					"flow_seed": 21,
+					"colormap": {"preset": 0,
+						"offsets": [0.0, 0.5, 1.0],
+						"colors": [[0.25, 0.03, 0.0, 1.0], [1.0, 0.35, 0.05, 1.0], [1.0, 0.85, 0.45, 1.0]]},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 4.0,
+					"particle_brightness": 2.4
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.03, 0.015, 0.01, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9,
+			"fog_enabled": true,
+			"fog_density": 0.06,
+			"fog_albedo": [0.25, 0.12, 0.06, 1.0],
+			"fog_emission": [0.35, 0.12, 0.04, 1.0],
+			"fog_length": 40.0,
+			"fog_gi_inject": 0.0
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 8.0
+		}
+	},
+
+	# Animated fractal-noise sky showcase (background_mode = Noise) with drifting
+	# glowing dust in front — the only preset that uses a procedural sky background.
+	"Drifting Nebula": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 4000,
+					"particle_lifetime": 10.0,
+					"emitter_shape": 1,
+					"emitter_extents": [5.0, 5.0, 5.0],
+					"emitter_size": 1.0,
+					"particle_shape": 0,
+					"particle_size": 0.04,
+					"particle_size_curve": true,
+					"direction": [0.0, 0.0, 0.0],
+					"initial_speed": 0.1,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.35,
+					"flow_speed": 0.2,
+					"turbulence": 1.5,
+					"drag": 0.6,
+					"flow_seed": 42,
+					"colormap": {"preset": 0,
+						"offsets": [0.0, 0.5, 1.0],
+						"colors": [[0.35, 0.12, 0.7, 1.0], [0.85, 0.35, 0.95, 1.0], [0.55, 0.8, 1.0, 1.0]]},
+					"color_source": 2,
+					"color_min": 0.0,
+					"color_max": 1.0,
+					"particle_brightness": 1.8
+				}
+			}
+		],
+		"scene": {
+			"background_mode": 1,
+			"bg_color": [0.04, 0.01, 0.12, 1.0],
+			"bg_color2": [0.5, 0.12, 0.6, 1.0],
+			"noise_scale": 2.5,
+			"noise_speed": 0.07,
+			"noise_contrast": 1.9,
+			"bloom_enabled": true,
+			"bloom_intensity": 0.8
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 9.0
+		}
 	}
 }
