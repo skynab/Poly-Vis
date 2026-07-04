@@ -195,6 +195,8 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_voronoi()
 		"PolyLightField":
 			obj = manager.spawn_lightfield()
+		"PolyPlexus":
+			obj = manager.spawn_plexus()
 		"Influence":
 			obj = manager.spawn_influence()
 		_:

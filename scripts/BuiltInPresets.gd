@@ -1578,5 +1578,55 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 9.0
 		}
+	},
+
+	# PolyPlexus showcase: a drifting constellation network over a dark room with
+	# bloom. A hidden follow-mouse influence gathers the nodes as you drag the cursor
+	# through the web (attract), the links tinting toward the influence color.
+	"Constellation": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyPlexus",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"node_count": 130,
+					"extent": 6.0,
+					"seed": 3,
+					"speed": 0.5,
+					"influence_response": 5.0,
+					"link_distance": 2.6,
+					"link_width": 0.022,
+					"node_size": 0.06,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"brightness": 1.7,
+					"opacity": 0.95,
+					"base_color": [0.4, 0.7, 1.0, 1.0],
+					"influence_tint": 0.85
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.0,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.55, 0.85, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.02, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 10.0
+		}
 	}
 }

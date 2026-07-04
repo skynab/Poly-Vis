@@ -16,9 +16,9 @@ signal proximity_exited(influence: InfluenceObject, target: Node3D)
 # --- gesture events ---------------------------------------------------------
 # Emitted from the per-influence tracking data this controller already computes
 # (_prev_pos / _velocity / _speed + live positions), one signal per recognized
-# gesture. Nothing consumes these yet — they exist so downstream effects can
-# connect to them later (a clap burst, a push-to-scatter, a dwell-to-select),
-# mirroring how proximity_entered/exited are consumed via _on_proximity_entered.
+# gesture. Consumed by this controller's own _on_clap / _on_push_pull / _on_dwell
+# (gated on gesture_reactions), mirroring how proximity_entered/exited are consumed
+# via _on_proximity_entered — external code may also connect for further effects.
 ## A tracked influence moved toward (direction = +1) or away from (−1) the active
 ## camera faster than push_pull_speed. Rising-edge: fires once per crossing.
 signal push_pull(influence: InfluenceObject, direction: int)
@@ -33,6 +33,13 @@ signal dwell(influence: InfluenceObject)
 ## default — with a follow-mouse influence it would restart constantly as the
 ## influence crosses the system's bounds, visibly resetting the particles.
 @export var burst_on_enter: bool = false
+
+## React to the recognized gestures (clap / push_pull / dwell): a clap or a push
+## toward the viewer bursts (restarts) every particle/boid system; a dwell selects
+## the object nearest the dwelling influence. The signals only fire for *tracked*
+## (OptiTrack mocap) influences, so this is inert without motion capture — on by
+## default since that's the whole point of the gesture layer. See _on_clap etc.
+@export var gesture_reactions: bool = true
 
 ## When true, one InfluenceObject is auto-spawned per streamed OptiTrack rigid
 ## body (up to MAX_INFLUENCES total) and auto-despawned when its rigid body
@@ -89,6 +96,13 @@ func setup(manager: VisualizationManager, camera: Camera3D, wall: Object = null)
 	_wall = wall
 	if not proximity_entered.is_connected(_on_proximity_entered):
 		proximity_entered.connect(_on_proximity_entered)
+	# Wire the gesture layer to its effects (gated per-signal on gesture_reactions).
+	if not clap.is_connected(_on_clap):
+		clap.connect(_on_clap)
+	if not push_pull.is_connected(_on_push_pull):
+		push_pull.connect(_on_push_pull)
+	if not dwell.is_connected(_on_dwell):
+		dwell.connect(_on_dwell)
 	set_process(true)
 
 ## Reset to the authored default (auto-bind off). Called when loading a
@@ -98,6 +112,7 @@ func setup(manager: VisualizationManager, camera: Camera3D, wall: Object = null)
 ## objects before restoring any global module.
 func reset_defaults() -> void:
 	auto_bind_rigid_bodies = false
+	gesture_reactions = true
 	clap_distance = 0.0
 	push_pull_speed = 1.5
 	dwell_seconds = 1.0
@@ -521,6 +536,47 @@ func _on_proximity_entered(_influence: InfluenceObject, target: Node3D) -> void:
 	if burst_on_enter and target is PolyParticles:
 		(target as PolyParticles).restart()
 
+# --- gesture reactions (consumers of the gesture signals) -------------------
+## Clap → burst: two tracked influences clapping together restarts every particle /
+## boid system for a scatter effect (mirrors burst_on_enter / velocity_burst, but
+## triggered by the gesture rather than proximity/speed).
+func _on_clap(_a: InfluenceObject, _b: InfluenceObject) -> void:
+	if gesture_reactions:
+		_burst_particles()
+
+## Push → scatter: a shove toward the viewer (direction +1) bursts the particle /
+## boid systems; a pull back (−1) is left as a no-op so the gesture reads directional.
+func _on_push_pull(_influence: InfluenceObject, direction: int) -> void:
+	if gesture_reactions and direction > 0:
+		_burst_particles()
+
+## Dwell → select: holding a tracked influence still selects the managed object
+## nearest it (a hands-free "point and hold to pick" for the panel), skipping other
+## influences. Inert if nothing is close enough to matter — it just reselects.
+func _on_dwell(influence: InfluenceObject) -> void:
+	if not gesture_reactions or _manager == null:
+		return
+	var best: Node3D = null
+	var best_d := INF
+	for o in _manager.objects:
+		if o is InfluenceObject:
+			continue
+		var d := influence.global_position.distance_to(o.global_position)
+		if d < best_d:
+			best_d = d
+			best = o
+	if best:
+		_manager.select(best)
+
+## Restart every GPU particle system (PolyParticles and PolyBoids both extend
+## GPUParticles3D), producing a visible burst — the shared clap/push reaction.
+func _burst_particles() -> void:
+	if _manager == null:
+		return
+	for o in _manager.objects:
+		if o is PolyParticles or o is PolyBoids:
+			(o as GPUParticles3D).restart()
+
 # --- gesture detection ------------------------------------------------------
 ## Recognize push/pull, clap and dwell gestures from the tracking data already
 ## computed this frame, emitting a signal per gesture. Operates on the currently
@@ -620,6 +676,8 @@ func get_param_schema() -> Array:
 	}, {
 		"title": "Gestures",
 		"props": [
+			{"name": "gesture_reactions", "type": "bool",
+				"hint": "React to gestures: clap & push-toward-viewer burst all particle/boid systems; dwell selects the nearest object. Only fires with tracked (OptiTrack) influences."},
 			{"name": "clap_distance", "type": "float", "min": 0.0, "max": 4.0, "step": 0.05,
 				"unit": "m", "hint": "Surface-gap tolerance for a clap (0 = spheres must touch; higher fires sooner)"},
 			{"name": "push_pull_speed", "type": "float", "min": 0.1, "max": 10.0, "step": 0.1,

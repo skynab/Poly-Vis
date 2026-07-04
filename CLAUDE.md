@@ -322,6 +322,33 @@ Grid params `rebuild()`; response/color params are uniform pushes (`_apply_respo
 / `_apply_color`); `_process` pushes `u_time` for the shimmer. Schema-driven
 serialization.
 
+### PolyPlexus
+`MeshInstance3D` rendering a drifting **constellation / "plexus" network** — the
+counterpart to the surfaces and particle clouds: a web of moving points connected
+by glowing lines. `node_count` nodes are scattered inside a sphere of radius
+`extent` (deterministic from `seed`, each baking a per-node color value 0..1) and
+each frame `_update_nodes()` moves every node by a curl-noise **flow-field
+velocity** (position-based, no accumulated velocity, so it can't blow up), plus
+attraction (`+strength`) / repulsion (`−strength`) from the active influences
+within their radius (scaled by `influence_response`), plus a soft radial spring
+that keeps the cloud inside `extent`. `_rebuild_mesh()` then rebuilds one shared
+`ImmediateMesh` per frame: a camera-facing, width-tapered **link quad** between
+every node pair closer than `link_distance` (alpha ∝ closeness, `link_width`
+scaled by it), then a small camera-facing **dot** per node (`node_size`, 0 =
+links only). The per-vertex color value `t` is baked into `UV.x` and the
+link/node alpha into `UV.y`; verts are built in local space via `to_local()` so
+the node transform (and selection gizmo) still apply. `poly_plexus.gdshader`
+(`unshaded, blend_mix`) only shades the CPU geometry — samples `colormap` by `t`
+(else `base_color`), tints toward a nearby influence's color via the shared
+`u_influence_*` convention, and multiplies `brightness` (>1 blooms) with the baked
+alpha × `opacity`. **Cost is O(node_count²)** on the CPU each frame (the pair scan
+for links), flagged in the schema — keep the count modest for the LED wall. Node
+params (`node_count`/`extent`/`seed`) reset the cloud; motion/link params are read
+live in `_process`; color params are cheap uniform pushes (`_apply_color`).
+Schema-driven serialization; the **Constellation** preset pairs it with a hidden
+follow-mouse influence over a dark room with bloom (drag the cursor to gather the
+web).
+
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
 zooms. Exposes `get_param_schema()` so the panel shows camera controls alongside
@@ -418,9 +445,17 @@ detector prunes its own bookkeeping for influences no longer tracked, exactly li
 the tracking dictionaries. The four thresholds (`clap_distance`, `push_pull_speed`,
 `dwell_seconds`, `dwell_radius`) are `@export`ed and shown in a **Gestures** panel
 section (so they serialize with the controller under `"auto_bind"`);
-`reset_defaults()` restores them. **No consumers are wired yet** — the signals exist
-for downstream effects (a clap burst, push-to-scatter, dwell-to-select) to connect
-to, the way `_on_proximity_entered` consumes `proximity_entered`.
+`reset_defaults()` restores them. **Consumers are wired on this controller**
+(`setup()` connects them in-class, the way `_on_proximity_entered` consumes
+`proximity_entered`), gated on the `gesture_reactions` toggle (on by default,
+serialized, reset by `reset_defaults()`): `_on_clap` and a push **toward the
+viewer** (`_on_push_pull` direction +1) both call `_burst_particles()` (restart
+every `PolyParticles`/`PolyBoids` — both `GPUParticles3D` — for a scatter);
+`_on_dwell` selects the managed object nearest the dwelling influence
+(`_manager.select`, skipping other influences) — a hands-free "point and hold to
+pick". Because the signals only fire for *tracked* (OptiTrack) influences, all of
+this is inert without motion capture. External code may still connect to the
+signals for further effects.
 
 **Trajectory history.** `_update_history()` (run before `_push_uniforms` each frame)
 keeps a shared ring buffer of every *active* influence's recent world-space path —
@@ -934,8 +969,12 @@ Const dictionary of CompositionIO-compatible scenes (Default, Neon Rain, Muted
 Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Crystal
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
-Pulse). Applied by the preset
-dropdown in the panel. Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
+Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation). Applied by the preset
+dropdown in the panel. **Constellation** is the PolyPlexus showcase: a drifting
+node web over a dark room with bloom, gathered by a hidden follow-mouse influence.
+**Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
+vignette + a logo watermark); **Ember Haze** enables volumetric `"scene"` fog; and
+**Drifting Nebula** uses the Noise sky background (`background_mode: 1`). Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
 PolyParticles layers — palette-colored disc rain, a `follow_influence` spark
 fountain trailing the cursor, and downward Streak rain — plus a hidden
 follow-mouse influence. Muted Rain is a Neon Rain variant with a dusty desaturated
@@ -1076,6 +1115,17 @@ so the shader only colors it: it samples the colormap by the length param `t`
 (baked into `UV.x` by the mesh builder, 0 tail → 1 head), tints toward a nearby
 influence's color by proximity (`u_influence_tint`), and fades `ALPHA =
 pow(t, u_fade) * u_opacity` so the tail dissolves. `u_brightness > 1` blooms.
+
+### poly_plexus.gdshader (spatial)
+PolyPlexus' constellation shader — `render_mode cull_disabled, unshaded, blend_mix,
+depth_draw_never, shadows_disabled`, the same "shade a CPU-built per-frame
+`ImmediateMesh`" role as `poly_trails`. Shares the colormap (`u_colormap`/
+`u_use_colormap`/`u_base_color`) and influence (`u_influence_*`, fixed size 8)
+conventions. The mesh builder bakes the per-vertex color value into `UV.x` (→ `v_t`,
+the colormap lookup) and the link/node alpha into `UV.y` (→ `v_alpha`: link
+closeness, 1 for a node dot); the fragment stage tints toward a nearby influence's
+color (`u_influence_tint`) and outputs `ALBEDO = col * u_brightness` (>1 blooms) with
+`ALPHA = v_alpha * u_opacity`. No animation uniform — all motion is CPU-side.
 
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,
