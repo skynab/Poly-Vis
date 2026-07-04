@@ -199,6 +199,8 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_plexus()
 		"PolyFluid":
 			obj = manager.spawn_fluid()
+		"PolyRipple":
+			obj = manager.spawn_ripple()
 		"Influence":
 			obj = manager.spawn_influence()
 		_:

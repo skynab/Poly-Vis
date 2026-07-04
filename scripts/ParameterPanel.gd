@@ -25,6 +25,7 @@ const _ADD_TYPES := [
 	{ "label": "Light Field", "method": "add_lightfield" },
 	{ "label": "Plexus",      "method": "add_plexus" },
 	{ "label": "Fluid",       "method": "add_fluid" },
+	{ "label": "Ripple",      "method": "add_ripple" },
 	{ "label": "Influence",   "method": "add_influence" },
 ]
 

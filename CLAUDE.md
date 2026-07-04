@@ -380,6 +380,31 @@ pairs it with a hidden follow-mouse influence + magma colormap over a dark bloom
 backdrop (orbit head-on for the full flat-field view, since the quad faces +Z while
 the default camera sits at a 3/4 angle).
 
+### PolyRipple
+`MeshInstance3D` (a subdivided horizontal `PlaneMesh`) rendering an **interactive
+wave height-field** — a lit water surface you drop stones into. Like PolyFluid it's a
+GPU feedback simulation on **two ping-pong `SubViewport`s** (`_sub_a`/`_sub_b`, built
+by the same `_make_sim_viewport` helper), but the shader is the **2D wave equation**
+(`poly_ripple_sim.gdshader`): the state packs two heights — `R = h(t)`, `G = h(t-1)`
+— and each step integrates `h' = (2·h − h_prev + propagation·∇²h)·damping` (a 5-point
+Laplacian, `propagation` = c² kept < 0.5 for CFL stability), reading the **other**
+viewport's texture. `use_hdr_2d` is essential here — heights go negative, which an
+8-bit target would clamp. Influences push the surface up (attract) / down (repel) at
+their mapped UV, radiating ripples; the field is a torus (`fract()` wrap). Unlike
+PolyFluid's flat quad, the display is a **lit, displaced 3D surface**
+(`poly_ripple.gdshader`): its vertex stage samples the height texture (vertex texture
+fetch) to lift each vertex along Y **and** derives the surface normal from the height
+gradient, so the two scene lights specular off the ripples like water (low
+`surface_roughness` + `surface_metallic`), colored by height through the shared
+`GradientColormap` + a Fresnel rim. `resolution` sizes the sim texture; `mesh_detail`
+is the independent plane subdivision (displacement detail). Influences map to field UV
+via quad-local **X/Z** (`to_local`, matching the display shader's `VERTEX.xz/size +
+0.5`). Uniform pushes go to both viewports via `_sims`; `_apply_wave` feeds the sim,
+`_apply_surface` the display; the `reset_action` button flattens the water. Schema-
+driven serialization; the **Ripple Pool** preset pairs it with a hidden follow-mouse
+influence + an ICE colormap over a dark bloomed room (drag to trail a wake), viewed at
+the default 3/4 angle so the waves read across the plane.
+
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
 zooms. Exposes `get_param_schema()` so the panel shows camera controls alongside
@@ -1000,12 +1025,13 @@ Const dictionary of CompositionIO-compatible scenes (Default, Neon Rain, Muted
 Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Crystal
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
-Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool). Applied by
-the preset dropdown in the panel. **Constellation** is the PolyPlexus showcase: a
+Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool).
+Applied by the preset dropdown in the panel. **Constellation** is the PolyPlexus showcase: a
 drifting node web over a dark room with bloom, gathered by a hidden follow-mouse
 influence. **Dye Pool** is the PolyFluid showcase: a magma-colored Gray-Scott
 reaction-diffusion field on a dark bloomed backdrop that you paint into with a hidden
-follow-mouse influence.
+follow-mouse influence. **Ripple Pool** is the PolyRipple showcase: a lit metallic-blue
+wave height-field plane you trail a wake across with a hidden follow-mouse influence.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
 vignette + a logo watermark); **Ember Haze** enables volumetric `"scene"` fog; and
 **Drifting Nebula** uses the Noise sky background (`background_mode: 1`). Neon Rain ships a `"scene"` block (dark room + bloom) and stacks three
@@ -1170,6 +1196,26 @@ advances `U`/`V` by the Gray-Scott equations (`u_feed`/`u_kill`/`u_du`/`u_dv`/`u
 then splats/erases `V` at each mapped influence (`u_inject_*`, signed strength). A
 `u_reset` branch writes the initial `U=1`/`V=0` + central seed blob. Output `COLOR.rg`
 is the new state. Torus topology, so patterns wrap seamlessly at the edges.
+
+### poly_ripple_sim.gdshader (canvas_item)
+PolyRipple's **2D wave-equation step**, run on a `ColorRect` inside a ping-pong
+`SubViewport` pair (like `poly_fluid_sim`). `render_mode unshaded`. State is `R = h(t)`,
+`G = h(t-1)`; it reads the *other* viewport's texture, computes a 5-point Laplacian of
+the height (`R`) channel with `fract()` wrap, and integrates `h' = (2·h − h_prev +
+u_propagation·lap)·u_damping`. Influences add/subtract height at their mapped UV
+(`u_inject_*`, signed strength → up/down). The `u_reset` branch writes `0` (flat, calm
+water). Output `COLOR = vec4(h', h, 0, 1)`. Needs `use_hdr_2d` (signed float) since
+heights go negative.
+
+### poly_ripple.gdshader (spatial)
+PolyRipple's **display** shader — a lit, displaced surface (`render_mode cull_disabled,
+diffuse_burley, specular_schlick_ggx`) on the subdivided plane. The **vertex** stage
+derives `uv = VERTEX.xz / u_size + 0.5` (matching the CPU influence mapping), samples
+the sim state's height (`u_state.r`, vertex texture fetch) to offset `VERTEX.y`, and
+builds `NORMAL` from the height gradient (central differences over `u_texel`) in local
+space — Godot transforms it to view space, so the scene lights specular off the wave
+slopes. The fragment stage colors by height through `u_colormap` (else `u_base_color`),
+applies `u_roughness`/`u_metallic` for a water/metal look, and adds a Fresnel rim.
 
 ### poly_fluid.gdshader (spatial)
 PolyFluid's **display** shader — `render_mode unshaded, cull_disabled,

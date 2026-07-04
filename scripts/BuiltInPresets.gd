@@ -1684,5 +1684,59 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 7.0
 		}
+	},
+
+	# PolyRipple showcase: a lit, metallic-blue water plane over a dark bloomed room.
+	# A hidden follow-mouse influence drops a wake wherever the cursor goes (attract),
+	# the interference ripples spreading and reflecting across the toroidal surface.
+	# Viewed at the default 3/4 angle so the waves read across the plane.
+	"Ripple Pool": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyRipple",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"resolution": 256,
+					"size": 10.0,
+					"mesh_detail": 220,
+					"propagation": 0.42,
+					"damping": 0.997,
+					"inject_amount": 0.22,
+					"height_scale": 0.45,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_range": 0.8,
+					"brightness": 1.1,
+					"surface_roughness": 0.1,
+					"surface_metallic": 0.55,
+					"base_color": [0.08, 0.35, 0.65, 1.0],
+					"rim_strength": 0.45,
+					"rim_power": 3.0,
+					"rim_color": [0.75, 0.9, 1.0, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.7,
+					"strength": 4.0,
+					"influence_color": [0.8, 0.95, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.03, 0.06, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 12.0
+		}
 	}
 }
