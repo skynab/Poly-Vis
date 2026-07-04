@@ -42,3 +42,4 @@ enabled=PackedStringArray("res://addons/optitrack_plugin/optitrack_control_panel
 
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(1, 1, 1, 1)
+reflections/sky_reflections/roughness_layers=7
