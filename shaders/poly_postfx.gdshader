@@ -57,16 +57,16 @@ float hash(vec2 p) {
 }
 
 // Fold a screen UV into mirrored radial wedges around the center (aspect-corrected
-// so the mandala stays circular). Identity when segments < 1.
-vec2 kaleido(vec2 uv) {
+// so the mandala stays circular). Identity when segments < 1. `aspect` and `t` are
+// passed in because VIEWPORT_SIZE / TIME are only visible inside fragment().
+vec2 kaleido(vec2 uv, float aspect, float t) {
 	if (u_kaleido_segments < 0.5) {
 		return uv;
 	}
-	float aspect = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
 	vec2 p = uv - vec2(0.5);
 	p.x *= aspect;
 	float r = length(p);
-	float a = atan(p.y, p.x) + TIME * u_kaleido_spin;
+	float a = atan(p.y, p.x) + t * u_kaleido_spin;
 	float seg = TAU / u_kaleido_segments;
 	a = mod(a, seg);
 	a = abs(a - seg * 0.5);              // mirror within the wedge
@@ -103,7 +103,7 @@ void vertex() {
 
 void fragment() {
 	// Kaleidoscope first, so every downstream effect samples the folded (mandala) UV.
-	vec2 uv = kaleido(SCREEN_UV);
+	vec2 uv = kaleido(SCREEN_UV, VIEWPORT_SIZE.x / VIEWPORT_SIZE.y, TIME);
 
 	// Depth-of-field circle-of-confusion: 0 in the focus band, up to u_dof outside it.
 	float coc = 0.0;
