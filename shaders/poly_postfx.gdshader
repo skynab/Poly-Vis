@@ -47,8 +47,32 @@ uniform float u_contrast : hint_range(0.0, 2.0) = 1.0;
 uniform float u_saturation : hint_range(0.0, 2.0) = 1.0;
 uniform vec3 u_tint : source_color = vec3(1.0);
 
+// Kaleidoscope — fold the screen UV into u_kaleido_segments mirrored radial wedges
+// (0 = off), turning the scene into a mandala. u_kaleido_spin rotates it over time.
+uniform float u_kaleido_segments = 0.0;
+uniform float u_kaleido_spin = 0.0;
+
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+// Fold a screen UV into mirrored radial wedges around the center (aspect-corrected
+// so the mandala stays circular). Identity when segments < 1.
+vec2 kaleido(vec2 uv) {
+	if (u_kaleido_segments < 0.5) {
+		return uv;
+	}
+	float aspect = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
+	vec2 p = uv - vec2(0.5);
+	p.x *= aspect;
+	float r = length(p);
+	float a = atan(p.y, p.x) + TIME * u_kaleido_spin;
+	float seg = TAU / u_kaleido_segments;
+	a = mod(a, seg);
+	a = abs(a - seg * 0.5);              // mirror within the wedge
+	p = vec2(cos(a), sin(a)) * r;
+	p.x /= aspect;
+	return p + vec2(0.5);
 }
 
 // Screen sample with chromatic aberration folded in, so aberration applies whether
@@ -78,7 +102,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = SCREEN_UV;
+	// Kaleidoscope first, so every downstream effect samples the folded (mandala) UV.
+	vec2 uv = kaleido(SCREEN_UV);
 
 	// Depth-of-field circle-of-confusion: 0 in the focus band, up to u_dof outside it.
 	float coc = 0.0;

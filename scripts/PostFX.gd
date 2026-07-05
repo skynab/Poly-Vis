@@ -45,6 +45,10 @@ var color_grade_enabled: bool = false: set = set_color_grade_enabled
 var grade_contrast: float = 1.0: set = set_grade_contrast
 var grade_saturation: float = 1.0: set = set_grade_saturation
 var grade_tint: Color = Color(1, 1, 1): set = set_grade_tint
+## Kaleidoscope: fold the screen into N mirrored radial wedges (0 = off) — turns any
+## scene into a generative mandala. kaleido_spin rotates it over time (rad/sec).
+var kaleido_segments: float = 0.0: set = set_kaleido_segments
+var kaleido_spin: float = 0.0: set = set_kaleido_spin
 
 var _quad: MeshInstance3D
 var _mat: ShaderMaterial
@@ -98,6 +102,8 @@ func _apply() -> void:
 	_mat.set_shader_parameter("u_contrast", grade_contrast)
 	_mat.set_shader_parameter("u_saturation", grade_saturation)
 	_mat.set_shader_parameter("u_tint", Vector3(grade_tint.r, grade_tint.g, grade_tint.b))
+	_mat.set_shader_parameter("u_kaleido_segments", kaleido_segments)
+	_mat.set_shader_parameter("u_kaleido_spin", kaleido_spin)
 
 # --- setters ----------------------------------------------------------------
 func set_enabled(v: bool) -> void:
@@ -156,6 +162,14 @@ func set_grade_tint(v: Color) -> void:
 	grade_tint = v
 	_apply()
 
+func set_kaleido_segments(v: float) -> void:
+	kaleido_segments = v
+	_apply()
+
+func set_kaleido_spin(v: float) -> void:
+	kaleido_spin = v
+	_apply()
+
 ## Restore defaults (all effects off) when a loaded composition has no "postfx"
 ## block, so a previous session's grade never carries over silently.
 func reset_defaults() -> void:
@@ -173,6 +187,8 @@ func reset_defaults() -> void:
 	grade_contrast = 1.0
 	grade_saturation = 1.0
 	grade_tint = Color(1, 1, 1)
+	kaleido_segments = 0.0
+	kaleido_spin = 0.0
 
 func get_param_schema() -> Array:
 	return [{
@@ -203,5 +219,9 @@ func get_param_schema() -> Array:
 			{"name": "grade_contrast", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01},
 			{"name": "grade_saturation", "type": "float", "min": 0.0, "max": 2.0, "step": 0.01},
 			{"name": "grade_tint", "type": "color"},
+			{"name": "kaleido_segments", "type": "float", "min": 0.0, "max": 24.0, "step": 1.0,
+				"hint": "Kaleidoscope mirror wedges (0 = off) — folds the scene into a mandala"},
+			{"name": "kaleido_spin", "type": "float", "min": -2.0, "max": 2.0, "step": 0.01,
+				"hint": "Kaleidoscope rotation speed (rad/sec)"},
 		]
 	}]

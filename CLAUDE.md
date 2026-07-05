@@ -125,6 +125,25 @@ active influence's position each frame (emitter rides along) and applies no forc
 Auto-budget (`auto_budget`, `budget_target_fps`): `_process` samples FPS once
 per second and scales `amount` proportionally to keep near the target FPS.
 
+Trails (`trails_enabled`, `trail_length`, `trail_width`): uses Godot's **native
+GPUParticles3D trails** (`trail_enabled` / `trail_lifetime` built-ins) — while on,
+`_make_particle_mesh()` returns a `TubeTrailMesh` (`_build_trail_mesh()`) instead of
+the shape mesh, and the engine sweeps it along each particle's recent path, tinted by
+the per-particle `COLOR`. GPU-cheap; no CPU trail code.
+
+Morph (`morph_shape`, `morph_amount`, `morph_speed`, `morph_size`): particles home
+onto the surface of a **procedural target shape** (Sphere / Torus / Cube), assembling
+it out of the emitted cloud. `_bake_emission_points()` now bakes from an
+`emission_source` MeshInstance3D if set & valid, **else** from `_bake_morph_points()`
+(the procedural shape, object-space, so it serializes with a preset — no external
+node), into the shared `emission_points` texture. In the shader `process()`, when
+`u_morph_amount > 0` each particle picks a stable target texel via its seed
+(`CUSTOM.x`) and `VELOCITY = mix(flow_velocity, (target − pos) * u_morph_speed,
+u_morph_amount)` — so at 1 it homes straight to the point and settles. The target is
+object-space, placed into world space by `u_system_transform` (the node's
+`global_transform`, pushed each frame while morphing). Tween `morph_amount` 0→1 to
+assemble, 1→0 to dissolve.
+
 ### PolyCloth
 `MeshInstance3D` rendering a sprawling crumpled-cloth surface — a heavily
 domain-warped subdivided plane (vs PolyMesh's centered icosphere). `_build_surface()`
@@ -976,8 +995,11 @@ depth), which is what a focus blur wants. Effects: `vignette` (amount + softness
 via the depth buffer linearized with `INV_PROJECTION_MATRIX`), **motion blur**
 (`mb_amount`, a cheap radial/zoom blur from screen center — a stand-in for a
 per-pixel velocity pass), `chromatic aberration` (radial R/B split), `film grain`
-(animated, off `TIME`), and an optional color grade (`color_grade_enabled` +
-contrast/saturation/tint). DoF + motion blur share one combined multi-tap gather
+(animated, off `TIME`), an optional color grade (`color_grade_enabled` +
+contrast/saturation/tint), and a **kaleidoscope** (`kaleido_segments`, 0 = off, +
+`kaleido_spin`) that folds the screen UV into N mirrored radial wedges — applied
+first in `fragment()` so every other effect samples the folded (mandala) UV. DoF +
+motion blur share one combined multi-tap gather
 (a golden-angle disc scaled by the depth circle-of-confusion, plus a radial streak),
 so at their defaults every tap lands on the same texel and the gather is skipped —
 identity. Every effect is identity at its zero/default, so the master `enabled`
@@ -1047,7 +1069,11 @@ Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Cryst
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
-Arc Storm). Applied by the preset dropdown in the panel. **Constellation** is the PolyPlexus showcase: a
+Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
+procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
+**Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
+spinning 8-way mandala). **Constellation** is the PolyPlexus showcase: a
 drifting node web over a dark room with bloom, gathered by a hidden follow-mouse
 influence. **Dye Pool** is the PolyFluid showcase: a magma-colored Gray-Scott
 reaction-diffusion field on a dark bloomed backdrop that you paint into with a hidden
@@ -1164,7 +1190,11 @@ field is divergence-free; `u_turbulence` scales the curl acceleration.
 Influence fields attract (+) or accelerate particles away (−). Color priority in
 `process()`: `u_palette[6]` (when `u_palette_count > 0`, flat per-particle pick via
 the seed `CUSTOM.x`) → colormap → `u_color_a`/`u_color_b` lerp; then influence
-tint, then `u_particle_brightness`.
+tint, then `u_particle_brightness`. **Morph:** after the flow/influence/drag steer,
+when `u_morph_amount > 0` the velocity is blended toward a homing velocity
+`(target − pos) * u_morph_speed` where `target` is this particle's stable point on
+`emission_points` (index from `CUSTOM.x`) transformed to world by `u_system_transform`
+— so particles settle onto the baked shape.
 
 ### poly_boids.gdshader (particles)
 PolyBoids' flocking motion — same `shader_type particles` scaffolding as
@@ -1302,7 +1332,11 @@ and the circle-of-confusion is `clamp(|dist − u_focus_distance| / u_focus_rang
 u_dof`; **motion blur** — a radial/zoom vector `(uv − 0.5) * u_mb` (a cheap stand-in
 for a velocity buffer). Both drive one combined gather (`sample_screen` taps on a
 golden-angle disc scaled by the CoC plus a radial streak), which is skipped when
-both are ~0. Then chromatic aberration (folded into `sample_screen`), the optional
+both are ~0. A **kaleidoscope** `kaleido()` runs first (before the gather), folding
+`SCREEN_UV` into `u_kaleido_segments` aspect-corrected mirrored wedges (rotating by
+`TIME * u_kaleido_spin`) so the whole pipeline samples the mandala UV; it's a helper
+function (early `return` there is fine — only `fragment()`/`vertex()` forbid it).
+Then chromatic aberration (folded into `sample_screen`), the optional
 grade (contrast → saturation → tint), film grain (animated off `TIME`, sized by
 `VIEWPORT_SIZE`), and vignette. Each block is gated so its zero/default is identity.
 Because the screen texture is the opaque render, the pass processes opaque geometry;

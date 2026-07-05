@@ -1801,5 +1801,117 @@ const PRESETS: Dictionary = {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 8.5
 		}
+	},
+
+	# Particle-to-mesh morph showcase: a cloud of particles emitted from a sphere
+	# volume homes onto a procedural torus (morph_amount 0.9) with short tube trails
+	# streaming in. A hidden follow-mouse REPEL influence lets you carve a temporary
+	# dent in the shape that reforms as you drag. Dark room + bloom.
+	"Particle Sculpt": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 6000,
+					"particle_lifetime": 10.0,
+					"emitter_shape": 1,
+					"emitter_extents": [2.6, 2.6, 2.6],
+					"emitter_size": 1.0,
+					"particle_shape": 0,
+					"particle_size": 0.035,
+					"particle_size_curve": false,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.2,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.6,
+					"flow_speed": 0.3,
+					"turbulence": 1.2,
+					"drag": 0.4,
+					"flow_seed": 3,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 3.0,
+					"particle_brightness": 1.6,
+					"trails_enabled": true,
+					"trail_length": 0.32,
+					"trail_width": 0.018,
+					"morph_shape": 2,
+					"morph_amount": 0.9,
+					"morph_speed": 6.0,
+					"morph_size": 1.9
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true, "mode": 1, "radius": 2.0, "strength": 3.0,
+					"influence_color": [1.0, 0.5, 0.3, 1.0], "follow_mouse": true, "show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
+	},
+
+	# Kaleidoscope PostFX showcase: an ordinary turbulent particle field folded into a
+	# slowly-spinning 8-way mandala by the post pass. Any scene can be turned into this
+	# by raising kaleido_segments in the Post FX section.
+	"Kaleidoscope": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 5000,
+					"particle_lifetime": 7.0,
+					"emitter_shape": 1,
+					"emitter_extents": [3.0, 3.0, 3.0],
+					"particle_shape": 3,
+					"particle_size": 0.06,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.3,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.7,
+					"flow_speed": 0.5,
+					"turbulence": 3.0,
+					"drag": 0.4,
+					"flow_seed": 11,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 3.5,
+					"particle_brightness": 1.5
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.04, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"postfx": {
+			"enabled": true,
+			"kaleido_segments": 8.0,
+			"kaleido_spin": 0.18,
+			"aberration_amount": 0.15
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
 	}
 }

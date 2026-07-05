@@ -17,6 +17,9 @@ enum ColorSource { HEIGHT, DISTANCE, AGE, VELOCITY, NOISE }
 enum ParticleShape { SPHERE, TETRA, SHARD, DISC, SPARK, STREAK }
 ## Which AudioReactor band (if any) drives brightness_audio_amount.
 enum AudioBand { NONE, BASS, MID, TREBLE }
+## Procedural target shape particles settle onto when morph_amount > 0 (no external
+## node needed, so it serializes with the preset — unlike an emission_source mesh).
+enum MorphShape { NONE, SPHERE, TORUS, CUBE }
 
 const FLOW_SHADER := preload("res://shaders/particle_flow.gdshader")
 
@@ -92,6 +95,28 @@ const FLOW_SHADER := preload("res://shaders/particle_flow.gdshader")
 ## position each frame (the emitter follows it) and applies no influence force.
 @export var follow_influence: bool = false
 
+@export_group("Trails")
+## Draw each particle as a fading tube ribbon trailing its recent path (Godot's
+## native GPUParticles3D trails, so it's GPU-cheap). Swaps the draw mesh to a
+## TubeTrailMesh while on.
+@export var trails_enabled: bool = false: set = set_trails_enabled
+## Trail length in seconds of the particle's recent path.
+@export_range(0.05, 4.0) var trail_length: float = 0.5: set = set_trail_length
+## Tube radius of the trail (world units).
+@export_range(0.005, 0.3) var trail_width: float = 0.03: set = set_trail_width
+
+@export_group("Morph")
+## When set (and morph_amount > 0), particles home onto the surface of this
+## procedural shape — assembling it out of the emitted cloud. Serializes with the
+## preset (no external node), unlike an emission_source mesh.
+@export var morph_shape: MorphShape = MorphShape.NONE: set = set_morph_shape
+## 0 = pure flow, 1 = fully settled on the shape. Tween it to assemble/dissolve.
+@export_range(0.0, 1.0) var morph_amount: float = 0.0: set = set_morph_amount
+## How fast particles home to their target point (spring rate).
+@export_range(0.5, 20.0) var morph_speed: float = 5.0: set = set_morph_speed
+## Overall scale of the procedural morph shape.
+@export_range(0.2, 6.0) var morph_size: float = 1.5: set = set_morph_size
+
 var _mat: ShaderMaterial
 var _budget_cooldown: float = 0.0
 var _fps_samples: Array[float] = []
@@ -109,6 +134,10 @@ func _process(delta: float) -> void:
 	if auto_budget:
 		_budget_tick(delta)
 	_apply_audio_modulation()
+	# Morph targets are baked in local space; push the live world transform so the
+	# shader can place them (only needed while morphing).
+	if morph_amount > 0.0:
+		_set_param("u_system_transform", global_transform)
 
 ## Multiplies particle_brightness by (1 + level*amount) straight into the
 ## shader uniform, leaving the stored particle_brightness value untouched.
@@ -153,7 +182,11 @@ func _ensure_draw_pass() -> void:
 
 ## Build the draw mesh for the current particle_shape.
 ## All meshes are at unit scale; u_particle_size in the shader controls world size.
+## When trails are on, a TubeTrailMesh replaces the shape (the engine sweeps it along
+## each particle's recent path).
 func _make_particle_mesh() -> Mesh:
+	if trails_enabled:
+		return _build_trail_mesh()
 	match particle_shape:
 		ParticleShape.TETRA: return _build_tetra()
 		ParticleShape.SHARD: return _build_shard()
@@ -161,6 +194,18 @@ func _make_particle_mesh() -> Mesh:
 		ParticleShape.SPARK: return _build_spark()
 		ParticleShape.STREAK: return _build_streak()
 		_:                   return _build_sphere()
+
+## Low-poly tube swept along the particle's trail history (native GPUParticles3D
+## trails). The per-particle COLOR from the process shader tints it.
+func _build_trail_mesh() -> Mesh:
+	var tt := TubeTrailMesh.new()
+	tt.radius = trail_width
+	tt.radial_steps = 5
+	tt.sections = 8
+	tt.section_length = 0.08
+	tt.section_rings = 1
+	tt.material = _particle_mat()
+	return tt
 
 ## Shared material: unlit + double-sided so tiny geometry never shows shading artefacts.
 func _particle_mat() -> StandardMaterial3D:
@@ -257,8 +302,13 @@ func _apply_all() -> void:
 	amount = max(count, 1)
 	lifetime = particle_lifetime
 	draw_pass_1 = _make_particle_mesh()
+	trail_enabled = trails_enabled       # built-in GPUParticles3D trail properties
+	trail_lifetime = trail_length
 	if not _mat:
 		return
+	_mat.set_shader_parameter("u_morph_amount", morph_amount)
+	_mat.set_shader_parameter("u_morph_speed", morph_speed)
+	_mat.set_shader_parameter("u_system_transform", global_transform)
 	_mat.set_shader_parameter("u_particle_size", particle_size)
 	_mat.set_shader_parameter("u_size_curve", particle_size_curve)
 	_mat.set_shader_parameter("u_rotation_speed", particle_rotation_speed)
@@ -312,19 +362,19 @@ func _apply_colormap() -> void:
 	_mat.set_shader_parameter("u_color_range", Vector2(color_min, color_max))
 	_mat.set_shader_parameter("u_particle_brightness", particle_brightness)
 
-## Bake target mesh vertices into a 1-row RGBF texture for mesh-surface emission.
+## Bake target points into a 1-row RGBF texture, shared by MESH_SURFACE emission and
+## the morph target. Priority: an emission_source MeshInstance3D's vertices if set &
+## valid, else the procedural morph_shape (so a preset can morph with no external node).
 func _bake_emission_points() -> void:
 	if not _mat:
 		return
-	if emitter_shape != EmitterShape.MESH_SURFACE or emission_source.is_empty():
-		_mat.set_shader_parameter("u_point_count", 0)
-		return
+	var verts := PackedVector3Array()
 	var mi := get_node_or_null(emission_source) as MeshInstance3D
-	if mi == null or mi.mesh == null:
-		_mat.set_shader_parameter("u_point_count", 0)
-		return
-	var arrays: Array = mi.mesh.surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if mi != null and mi.mesh != null:
+		var arrays: Array = mi.mesh.surface_get_arrays(0)
+		verts = arrays[Mesh.ARRAY_VERTEX]
+	elif morph_shape != MorphShape.NONE:
+		verts = _bake_morph_points()
 	if verts.is_empty():
 		_mat.set_shader_parameter("u_point_count", 0)
 		return
@@ -335,6 +385,47 @@ func _bake_emission_points() -> void:
 	var tex := ImageTexture.create_from_image(img)
 	_mat.set_shader_parameter("emission_points", tex)
 	_mat.set_shader_parameter("u_point_count", verts.size())
+
+## Scatter points across the surface of the chosen procedural morph shape (object
+## space, scaled by morph_size). Deterministic so the baked shape is stable.
+func _bake_morph_points() -> PackedVector3Array:
+	var pts := PackedVector3Array()
+	var n := 2500
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 987
+	match morph_shape:
+		MorphShape.SPHERE:
+			var ga := PI * (3.0 - sqrt(5.0))          # golden-angle fibonacci sphere
+			for i in n:
+				var y := 1.0 - 2.0 * (float(i) + 0.5) / float(n)
+				var rr := sqrt(max(1.0 - y * y, 0.0))
+				var a := ga * float(i)
+				pts.append(Vector3(cos(a) * rr, y, sin(a) * rr) * morph_size)
+		MorphShape.TORUS:
+			var ring := morph_size
+			var tube := morph_size * 0.38
+			for _i in n:
+				var u := rng.randf() * TAU
+				var vv := rng.randf() * TAU
+				pts.append(Vector3((ring + tube * cos(vv)) * cos(u), tube * sin(vv),
+						(ring + tube * cos(vv)) * sin(u)))
+		MorphShape.CUBE:
+			for _i in n:
+				var f := rng.randi() % 6
+				var a := rng.randf() * 2.0 - 1.0
+				var b := rng.randf() * 2.0 - 1.0
+				var p := Vector3.ZERO
+				match f:
+					0: p = Vector3(1.0, a, b)
+					1: p = Vector3(-1.0, a, b)
+					2: p = Vector3(a, 1.0, b)
+					3: p = Vector3(a, -1.0, b)
+					4: p = Vector3(a, b, 1.0)
+					_: p = Vector3(a, b, -1.0)
+				pts.append(p * morph_size)
+		_:
+			pass
+	return pts
 
 func _set_param(pname: String, value: Variant) -> void:
 	if _mat:
@@ -367,6 +458,41 @@ func set_emitter_size(v: float) -> void:
 
 func set_emission_source(v: NodePath) -> void:
 	emission_source = v
+	if is_inside_tree():
+		_bake_emission_points()
+
+func set_trails_enabled(v: bool) -> void:
+	trails_enabled = v
+	if is_inside_tree():
+		trail_enabled = v
+		trail_lifetime = trail_length
+		draw_pass_1 = _make_particle_mesh()
+
+func set_trail_length(v: float) -> void:
+	trail_length = v
+	if is_inside_tree():
+		trail_lifetime = v
+
+func set_trail_width(v: float) -> void:
+	trail_width = v
+	if is_inside_tree() and trails_enabled:
+		draw_pass_1 = _make_particle_mesh()
+
+func set_morph_shape(v: MorphShape) -> void:
+	morph_shape = v
+	if is_inside_tree():
+		_bake_emission_points()
+
+func set_morph_amount(v: float) -> void:
+	morph_amount = v
+	_set_param("u_morph_amount", v)
+
+func set_morph_speed(v: float) -> void:
+	morph_speed = v
+	_set_param("u_morph_speed", v)
+
+func set_morph_size(v: float) -> void:
+	morph_size = v
 	if is_inside_tree():
 		_bake_emission_points()
 
@@ -581,5 +707,19 @@ func get_param_schema() -> Array:
 		]},
 		{"title": "Interaction", "props": [
 			{"name": "follow_influence", "type": "bool"},
+		]},
+		{"title": "Trails", "props": [
+			{"name": "trails_enabled", "type": "bool",
+				"hint": "Draw each particle as a fading tube trail (native GPU trails)"},
+			{"name": "trail_length", "type": "float", "min": 0.05, "max": 4.0, "step": 0.05, "unit": "s"},
+			{"name": "trail_width", "type": "float", "min": 0.005, "max": 0.3, "step": 0.005, "unit": "m"},
+		]},
+		{"title": "Morph", "props": [
+			{"name": "morph_shape", "type": "enum", "options": ["None", "Sphere", "Torus", "Cube"],
+				"hint": "Procedural shape particles settle onto (assemble/dissolve via morph_amount)"},
+			{"name": "morph_amount", "type": "float", "min": 0.0, "max": 1.0, "step": 0.01,
+				"hint": "0 = pure flow, 1 = fully settled on the shape"},
+			{"name": "morph_speed", "type": "float", "min": 0.5, "max": 20.0, "step": 0.1},
+			{"name": "morph_size", "type": "float", "min": 0.2, "max": 6.0, "step": 0.1, "unit": "m"},
 		]},
 	]
