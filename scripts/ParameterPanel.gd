@@ -11,6 +11,25 @@ class_name ParameterPanel
 
 const PRESET_NAMES := ["Viridis", "Pink-Red-White", "Purple-Yellow", "Green-Teal",
 	"Magma", "Ice", "Sunset", "Grayscale", "Rainbow"]
+# Object types the "+ Add" dropdown offers, in display order. Each maps a menu
+# label to the VisualizationManager add_* method it calls (see VisualizationManager).
+const _ADD_TYPES := [
+	{ "label": "Mesh",        "method": "add_mesh" },
+	{ "label": "Particles",   "method": "add_particles" },
+	{ "label": "Cloth",       "method": "add_cloth" },
+	{ "label": "Trails",      "method": "add_trails" },
+	{ "label": "Metaballs",   "method": "add_metaballs" },
+	{ "label": "Strands",     "method": "add_strands" },
+	{ "label": "Boids",       "method": "add_boids" },
+	{ "label": "Voronoi",     "method": "add_voronoi" },
+	{ "label": "Light Field", "method": "add_lightfield" },
+	{ "label": "Plexus",      "method": "add_plexus" },
+	{ "label": "Fluid",       "method": "add_fluid" },
+	{ "label": "Ripple",      "method": "add_ripple" },
+	{ "label": "Arc",         "method": "add_arc" },
+	{ "label": "Influence",   "method": "add_influence" },
+]
+
 var PRESET_VALUES := [
 	GradientColormap.Preset.VIRIDIS,
 	GradientColormap.Preset.PINK_RED_WHITE,
@@ -26,16 +45,22 @@ var PRESET_VALUES := [
 var _manager: VisualizationManager
 var _camera: Node
 var _scene: Object  # SceneEnvironment — bg color + bloom, rendered after camera
-var _hud: Object    # HudLogo — overlay logo, rendered after scene
+var _audio: Object  # AudioReactor — spectrum bands/beat, rendered after scene
+var _hud: Object    # HudLogo — overlay logo, rendered after audio
 var _gizmo: Object  # SelectionGizmo — selection ring toggle, rendered after hud
 var _wall: Object   # WallConfig — LED wall dimensions/resolution, rendered after gizmo
+var _influence_ctrl: Object  # InfluenceController — auto-bind toggle, rendered after wall
+var _skel_bind: Object  # SkeletonAutoBind — bone auto-bind toggle, rendered after auto-bind
+var _two_hand: Object  # TwoHandControl — hand-distance parameter driver, rendered after skeleton auto-bind
+var _postfx: Object  # PostFX — full-screen post-processing, rendered after two-hand control
+var _perf: Object   # RenderScale — 3D render-scale / performance, rendered after postfx
+var _main: Node     # Main — routes preset/composition loads through its animated transition
 var _capture: CaptureManager
 var _undo: UndoHistory
 var _obj_selector: OptionButton
 var _object_host: VBoxContainer
 var _status_label: Label
 var _rec_button: Button
-var _fps_spin: SpinBox
 var _save_dlg: FileDialog
 var _load_dlg: FileDialog
 var _built := false
@@ -49,13 +74,22 @@ var _fullscreen := false
 func setup(manager: VisualizationManager, camera: Node,
 		capture: CaptureManager = null, undo: UndoHistory = null,
 		scene: Object = null, hud: Object = null, gizmo: Object = null,
-		wall: Object = null) -> void:
+		wall: Object = null, audio: Object = null, influence_ctrl: Object = null,
+		main: Node = null, postfx: Object = null, perf: Object = null,
+		skel_bind: Object = null, two_hand: Object = null) -> void:
 	_manager = manager
 	_camera = camera
 	_scene = scene
 	_hud = hud
 	_gizmo = gizmo
 	_wall = wall
+	_audio = audio
+	_influence_ctrl = influence_ctrl
+	_skel_bind = skel_bind
+	_two_hand = two_hand
+	_postfx = postfx
+	_perf = perf
+	_main = main
 	_capture = capture
 	_undo = undo
 	if not _built:
@@ -67,6 +101,8 @@ func setup(manager: VisualizationManager, camera: Node,
 	if _capture:
 		if not _capture.screenshot_saved.is_connected(_on_screenshot_saved):
 			_capture.screenshot_saved.connect(_on_screenshot_saved)
+		if not _capture.recording_started.is_connected(_on_recording_started):
+			_capture.recording_started.connect(_on_recording_started)
 		if not _capture.recording_stopped.is_connected(_on_recording_stopped):
 			_capture.recording_stopped.connect(_on_recording_stopped)
 	_refresh_object_list()
@@ -112,6 +148,14 @@ func _build_base() -> void:
 	_panel_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(_panel_body)
 
+	# Reset View — kept at the very top so a camera rotated or panned into an
+	# unusable state is always one click from recovery (calls OrbitCamera.reset_view).
+	_btn(_panel_body, "⟲ Reset View",
+		"Recenter the camera to the default framing (recovers a lost or over-panned view)",
+		func():
+			if _camera and _camera.has_method("reset_view"):
+				_camera.reset_view())
+
 	# Object selector
 	var bar := HBoxContainer.new()
 	_panel_body.add_child(bar)
@@ -121,13 +165,21 @@ func _build_base() -> void:
 	_obj_selector.item_selected.connect(_on_object_selected)
 	bar.add_child(_obj_selector)
 
-	# Add / Remove toolbar
+	# Add / Remove toolbar — a single "+ Add" dropdown lists every object type so the
+	# bar stays one row wide no matter how many types exist, next to Remove.
 	var bar2 := HBoxContainer.new()
 	_panel_body.add_child(bar2)
-	_btn(bar2, "+ Mesh", "Add a new PolyMesh", func(): _manager.add_mesh())
-	_btn(bar2, "+ Pts",  "Add a new particle system", func(): _manager.add_particles())
-	_btn(bar2, "+ Cloth", "Add a new crumpled-cloth surface", func(): _manager.add_cloth())
-	_btn(bar2, "+ Inf",  "Add a new influence sphere", func(): _manager.add_influence())
+	var add_opt := OptionButton.new()
+	add_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_opt.tooltip_text = "Add a new object of the chosen type"
+	add_opt.add_item("+ Add…")            # index 0 — the placeholder header
+	for entry in _ADD_TYPES:
+		add_opt.add_item(entry["label"])
+	add_opt.item_selected.connect(func(i: int):
+		if i > 0:
+			_manager.call(_ADD_TYPES[i - 1]["method"])
+		add_opt.select(0))                # snap back to the header so it reads "+ Add…"
+	bar2.add_child(add_opt)
 	_btn(bar2, "Remove", "Delete the selected object  [Delete]", func(): _manager.remove_selected())
 
 	# IO toolbar: presets | save | load | duplicate
@@ -145,25 +197,23 @@ func _build_base() -> void:
 	_btn(io_bar, "Load", "Load composition from a JSON file", func(): _open_load())
 	_btn(io_bar, "Dup",  "Duplicate selected object  [Ctrl+D]", func(): duplicate_selected())
 
-	# Export toolbar: screenshot | 2x | record | fps
+	# Export toolbar: Capture | Record | Folder. Screenshot scale, record fps, and
+	# record duration all live in the Capture tab (CaptureManager's schema).
 	var ex_bar := HBoxContainer.new()
 	_panel_body.add_child(ex_bar)
-	_btn(ex_bar, "Capture", "Screenshot (UI hidden, saved to user://)", func(): _do_screenshot(1))
-	_btn(ex_bar, "2×",      "2× upscaled screenshot", func(): _do_screenshot(2))
+	_btn(ex_bar, "Capture", "Screenshot (UI hidden, saved to user://) — scale in the Capture tab", func(): _do_screenshot())
 	_rec_button = Button.new()
 	_rec_button.text = "● Rec"
-	_rec_button.tooltip_text = "Start/stop image-sequence recording to user://"
+	_rec_button.tooltip_text = "Start/stop image-sequence recording to user:// — UI is hidden while recording; press R to stop. fps / duration in the Capture tab"
 	_rec_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rec_button.pressed.connect(_toggle_recording)
 	ex_bar.add_child(_rec_button)
-	_fps_spin = SpinBox.new()
-	_fps_spin.min_value = 1
-	_fps_spin.max_value = 60
-	_fps_spin.value = 24
-	_fps_spin.suffix = "fps"
-	_fps_spin.tooltip_text = "Recording frame rate"
-	_fps_spin.custom_minimum_size = Vector2(72, 0)
-	ex_bar.add_child(_fps_spin)
+	# Open the folder captures/recordings are saved into (compact, non-expanding).
+	var folder_btn := Button.new()
+	folder_btn.text = "📁"
+	folder_btn.tooltip_text = "Open the folder where screenshots & recordings are saved"
+	folder_btn.pressed.connect(_open_output_folder)
+	ex_bar.add_child(folder_btn)
 
 	# Status / hint line
 	_status_label = Label.new()
@@ -176,7 +226,7 @@ func _build_base() -> void:
 
 	# Shortcut reminder
 	var hint := Label.new()
-	hint.text = "Tab cycle · H panel · F11 fullscreen · Del remove · F focus · Space anim"
+	hint.text = "Tab cycle · H panel · F11 fullscreen · Del remove · F focus · Space anim · R record"
 	hint.add_theme_font_size_override("font_size", 9)
 	hint.modulate = Color(1, 1, 1, 0.45)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -184,27 +234,61 @@ func _build_base() -> void:
 
 	_panel_body.add_child(HSeparator.new())
 
-	# Parameters split into two tabs so it's clear which settings are global
-	# (camera / scene / HUD / ring / wall) versus tied to the selected object.
+	# Parameters split into tabs: Global (camera / scene / HUD / ring / wall / …),
+	# Selection (the active object), and Capture (screenshot + recording settings).
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_panel_body.add_child(tabs)
 
-	# --- Global tab: camera / scene / hud / gizmo / wall (always present) ---
+	# --- Global tab ---
+	# Explicit section order: Scene → LED Wall → HUD Logo → Fog → Audio Reactivity,
+	# then everything else. SceneEnvironment's schema carries both "Scene" and "Fog"
+	# sections, so they're populated separately (filtered by title) to let Fog sit
+	# after the HUD rather than immediately under Scene.
 	var global_content := _make_scroll_tab(tabs, "Global")
-	if _camera and _camera.has_method("get_param_schema"):
-		_populate(global_content, _camera, _camera.get_param_schema())
 	if _scene and _scene.has_method("get_param_schema"):
-		_populate(global_content, _scene, _scene.get_param_schema())
-	if _hud and _hud.has_method("get_param_schema"):
-		_populate(global_content, _hud, _hud.get_param_schema())
-	if _gizmo and _gizmo.has_method("get_param_schema"):
-		_populate(global_content, _gizmo, _gizmo.get_param_schema())
+		_populate(global_content, _scene, _scene.get_param_schema(), ["Scene"])
 	if _wall and _wall.has_method("get_param_schema"):
 		_populate(global_content, _wall, _wall.get_param_schema())
+	if _hud and _hud.has_method("get_param_schema"):
+		_populate(global_content, _hud, _hud.get_param_schema())
+	if _scene and _scene.has_method("get_param_schema"):
+		_populate(global_content, _scene, _scene.get_param_schema(), ["Fog"])
+	if _audio and _audio.has_method("get_param_schema"):
+		_populate(global_content, _audio, _audio.get_param_schema())
+	# Everything else, in the original relative order.
+	if _camera and _camera.has_method("get_param_schema"):
+		_populate(global_content, _camera, _camera.get_param_schema())
+	if _gizmo and _gizmo.has_method("get_param_schema"):
+		_populate(global_content, _gizmo, _gizmo.get_param_schema())
+	if _influence_ctrl and _influence_ctrl.has_method("get_param_schema"):
+		_populate(global_content, _influence_ctrl, _influence_ctrl.get_param_schema())
+	if _skel_bind and _skel_bind.has_method("get_param_schema"):
+		_populate(global_content, _skel_bind, _skel_bind.get_param_schema())
+	if _two_hand and _two_hand.has_method("get_param_schema"):
+		_populate(global_content, _two_hand, _two_hand.get_param_schema())
+	if _postfx and _postfx.has_method("get_param_schema"):
+		_populate(global_content, _postfx, _postfx.get_param_schema())
+	if _perf and _perf.has_method("get_param_schema"):
+		_populate(global_content, _perf, _perf.get_param_schema())
 
 	# --- Selection tab: just the selected object's controls (show_object fills it) ---
 	_object_host = _make_scroll_tab(tabs, "Selection")
+
+	# --- Capture tab: Screen Capture + Record settings (CaptureManager schema),
+	# plus the LED Wall window/resolution actions duplicated here since they frame
+	# what a capture will contain (they call the same WallConfig methods). ---
+	if _capture and _capture.has_method("get_param_schema"):
+		var capture_content := _make_scroll_tab(tabs, "Capture")
+		_populate(capture_content, _capture, _capture.get_param_schema())
+		if _wall and _wall.has_method("apply_resolution") and _wall.has_method("fit_to_monitor"):
+			var win := _add_section(capture_content, "Window / Render")
+			_add_action(win, _wall, {"name": "apply_resolution",
+				"label": "Apply Resolution to Window",
+				"hint": "Resize the window to the LED Wall pixel resolution (set in the LED Wall section)"})
+			_add_action(win, _wall, {"name": "fit_to_monitor",
+				"label": "Fit to Current Monitor",
+				"hint": "Fullscreen the render to fill the monitor the window is on"})
 
 ## Build a scrollable tab page in `tabs` titled `title`, returning its content
 ## VBox to populate. The TabContainer uses the page node's name as the tab label.
@@ -275,15 +359,19 @@ func _refresh_object_list() -> void:
 	if idx >= 0:
 		_obj_selector.select(idx)
 
-## A Transform section (Position XYZ) shown above the selected object's schema
-## controls. Edits the node's `position` directly — position is serialized by
-## CompositionIO on its own (not via any object's param schema), so it isn't part
-## of get_param_schema(); rendering it here gives every managed object a manual
-## XYZ field. The wide range covers off-origin layouts.
+## A Transform section (Position + Rotation XYZ) shown above the selected object's
+## schema controls. Edits the node's `position` / `rotation_degrees` directly — both
+## are serialized by CompositionIO on their own (not via any object's param schema),
+## so they aren't part of get_param_schema(); rendering them here gives every managed
+## object manual XYZ position + orientation fields. The wide position range covers
+## off-origin layouts; rotation is Euler degrees.
 func _add_transform_section(host: VBoxContainer, obj: Node3D) -> void:
 	var body := _add_section(host, "Transform")
 	_add_vector3(body, obj, {"name": "position", "min": -1000.0, "max": 1000.0,
-		"step": 0.05, "hint": "World XYZ position"})
+		"step": 0.05, "unit": "m", "hint": "World XYZ position"})
+	_add_vector3(body, obj, {"name": "rotation_degrees", "label": "Rotation",
+		"min": -360.0, "max": 360.0, "step": 1.0, "unit": "°",
+		"hint": "Orientation (Euler degrees)"})
 
 func _on_object_selected(index: int) -> void:
 	if index >= 0 and index < _manager.objects.size():
@@ -310,8 +398,17 @@ func _on_preset_selected(idx: int) -> void:
 		return
 	var names := BuiltInPresets.PRESETS.keys()
 	var data: Dictionary = BuiltInPresets.PRESETS[names[idx - 1]]
-	CompositionIO.apply(data, _manager, _camera, _scene, _hud, _gizmo, _wall)
+	_apply_composition(data)
 	_show_status("Loaded preset: " + names[idx - 1])
+
+## Route a full-composition load through Main's animated transition (camera +
+## background + surviving params glide over scene.transition_duration). Falls
+## back to an instant CompositionIO.apply if Main wasn't wired in.
+func _apply_composition(data: Dictionary) -> void:
+	if _main and _main.has_method("apply_composition"):
+		_main.apply_composition(data)
+	else:
+		CompositionIO.apply(data, _manager, _camera, _scene, _hud, _gizmo, _wall, _audio, _influence_ctrl, _postfx, _skel_bind, _two_hand)
 
 func _open_save() -> void:
 	_ensure_dialogs()
@@ -325,7 +422,7 @@ func trigger_save() -> void:
 	_open_save()
 
 func _do_save(path: String) -> void:
-	var data := CompositionIO.serialize(_manager, _camera, _scene, _hud, _gizmo, _wall)
+	var data := CompositionIO.serialize(_manager, _camera, _scene, _hud, _gizmo, _wall, _audio, _influence_ctrl, _postfx, _skel_bind, _two_hand)
 	var err := CompositionIO.save_json(path, data)
 	_show_status("Saved: " + path.get_file() if err == OK else "Save failed (%d)" % err)
 
@@ -334,7 +431,7 @@ func _do_load(path: String) -> void:
 	if data.is_empty():
 		_show_status("Load failed: empty or invalid file")
 		return
-	CompositionIO.apply(data, _manager, _camera, _scene, _hud, _gizmo, _wall)
+	_apply_composition(data)
 	_show_status("Loaded: " + path.get_file())
 
 func duplicate_selected() -> void:
@@ -371,28 +468,49 @@ func _ensure_dialogs() -> void:
 # ---------------------------------------------------------------------------
 # Export actions
 # ---------------------------------------------------------------------------
-func _do_screenshot(capture_scale: int) -> void:
+func _do_screenshot() -> void:
 	if _capture == null:
 		_show_status("No capture manager connected")
 		return
-	_capture.capture(capture_scale)
+	_capture.take_screenshot()
+
+## Open the OS file browser at the folder captures/recordings are written to
+## (user://). shell_open on the globalized absolute path launches the system file
+## manager; the dir is ensured first so it opens even before the first save.
+func _open_output_folder() -> void:
+	var dir := ProjectSettings.globalize_path("user://")
+	DirAccess.make_dir_recursive_absolute(dir)
+	if OS.shell_open(dir) == OK:
+		_show_status("Opened: " + dir)
+	else:
+		_show_status("Couldn't open folder: " + dir)
+
+## Public entry point for the R keyboard shortcut (InputManager) — needed because
+## recording hides the panel (and thus the Rec button), so a shortcut must be able
+## to stop it.
+func toggle_recording() -> void:
+	_toggle_recording()
 
 func _toggle_recording() -> void:
 	if _capture == null:
 		_show_status("No capture manager connected")
 		return
-	if _capture.is_recording():
-		_capture.stop_recording()
-		_rec_button.text = "● Rec"
-	else:
-		var dir := _capture.start_recording(int(_fps_spin.value))
-		_rec_button.text = "■ Stop"
-		_show_status("Recording → " + dir.get_file())
+	# CaptureManager owns the fps / duration settings; the Rec button text + status
+	# are driven by its recording_started / recording_stopped signals, so a
+	# duration auto-stop updates the button just like a manual stop.
+	_capture.toggle_recording()
 
 func _on_screenshot_saved(path: String) -> void:
 	_show_status("Saved: " + path.get_file())
 
+func _on_recording_started(dir: String) -> void:
+	if _rec_button:
+		_rec_button.text = "■ Stop"
+	_show_status("Recording → " + dir.get_file())
+
 func _on_recording_stopped(frames: int, dir: String) -> void:
+	if _rec_button:
+		_rec_button.text = "● Rec"
 	_show_status("%d frames → %s" % [frames, dir.get_file()])
 
 func _show_status(msg: String) -> void:
@@ -406,8 +524,13 @@ func _show_status(msg: String) -> void:
 # ---------------------------------------------------------------------------
 # Schema -> controls
 # ---------------------------------------------------------------------------
-func _populate(host: VBoxContainer, obj: Object, schema: Array) -> void:
+## Render an object's schema into `host`. When `only` is non-empty, only sections
+## whose title is in it are rendered (used to split SceneEnvironment's Scene / Fog
+## sections into different spots in the global order); empty renders every section.
+func _populate(host: VBoxContainer, obj: Object, schema: Array, only: Array = []) -> void:
 	for section in schema:
+		if not only.is_empty() and not (section["title"] in only):
+			continue
 		var body := _add_section(host, section["title"])
 		for prop in section["props"]:
 			_add_control(body, obj, prop)
@@ -442,13 +565,27 @@ func _add_control(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 		"action":         _add_action(body, obj, prop)
 		"status":         _add_status(body, obj, prop)
 
+## Append a small dimmed unit label (e.g. "s", "u", "Hz") to a slider row when the
+## schema prop carries a "unit" key. No-op for unitless props. Spin-box controls
+## (int_field / vector3) instead use the SpinBox's built-in `suffix`.
+func _add_unit_label(row: HBoxContainer, prop: Dictionary) -> void:
+	var unit: String = prop.get("unit", "")
+	if unit == "":
+		return
+	var lbl := Label.new()
+	lbl.text = unit
+	lbl.custom_minimum_size = Vector2(26, 0)
+	lbl.modulate = Color(1, 1, 1, 0.5)
+	lbl.tooltip_text = "Unit: " + unit
+	row.add_child(lbl)
+
 func _row(body: VBoxContainer, label_text: String, tip: String = "") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = label_text
 	# Narrow-ish fixed column so the value-side controls (sliders, readouts, the
 	# three vector3 spin boxes) keep room and don't clip off the right edge.
-	label.custom_minimum_size = Vector2(108, 0)
+	label.custom_minimum_size = Vector2(88, 0)
 	label.clip_text = true
 	if tip:
 		label.tooltip_text = tip
@@ -508,10 +645,11 @@ func _add_number(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	slider.value = obj.get(pname)
 	row.add_child(slider)
 	var readout := Label.new()
-	readout.custom_minimum_size = Vector2(48, 0)
+	readout.custom_minimum_size = Vector2(40, 0)
 	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	readout.text = _fmt(obj.get(pname), is_int)
 	row.add_child(readout)
+	_add_unit_label(row, prop)
 
 	# Capture value before drag so undo records the before/after pair. A one-slot
 	# array is shared by reference across the lambdas — plain locals are captured
@@ -541,6 +679,7 @@ func _add_int_field(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	sb.max_value = prop.get("max", 9999)
 	sb.step = prop.get("step", 1)
 	sb.rounded = true
+	sb.suffix = prop.get("unit", "")
 	sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sb.value = obj.get(pname)
 	row.add_child(sb)
@@ -622,14 +761,16 @@ func _add_enum(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 
 func _add_vector3(body: VBoxContainer, obj: Object, prop: Dictionary) -> void:
 	var pname: String = prop["name"]
-	var row := _row(body, pname.capitalize(), prop.get("hint", ""))
+	var row := _row(body, prop.get("label", pname.capitalize()), prop.get("hint", ""))
 	var current: Vector3 = obj.get(pname)
 	var spins: Array[SpinBox] = []
+	var unit: String = prop.get("unit", "")
 	for axis in 3:
 		var sb := SpinBox.new()
 		sb.min_value = prop.get("min", -100.0)
 		sb.max_value = prop.get("max", 100.0)
 		sb.step = prop.get("step", 0.05)
+		sb.suffix = unit
 		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sb.value = current[axis]
 		row.add_child(sb)
@@ -644,14 +785,140 @@ func _add_colormap(body: VBoxContainer, obj: Object, _prop: Dictionary) -> void:
 	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for n in PRESET_NAMES:
 		opt.add_item(n)
-	var cm: GradientColormap = obj.get("colormap")
-	if cm:
-		var idx := PRESET_VALUES.find(cm.preset)
-		if idx >= 0:
-			opt.selected = idx
+	# "Custom" trails the built-in presets and reveals the inline gradient editor.
+	opt.add_item("Custom…")
+	var custom_idx := PRESET_NAMES.size()
 	row.add_child(opt)
+
+	# Editor host directly below the dropdown, filled only while the colormap is a
+	# CUSTOM gradient; a built-in preset leaves it empty.
+	var editor := VBoxContainer.new()
+	editor.add_theme_constant_override("separation", 2)
+	body.add_child(editor)
+
+	var cm: GradientColormap = obj.get("colormap")
+	if cm and cm.preset == GradientColormap.Preset.CUSTOM:
+		opt.selected = custom_idx
+	elif cm:
+		var idx := PRESET_VALUES.find(cm.preset)
+		opt.selected = idx if idx >= 0 else 0
+
 	opt.item_selected.connect(func(i: int):
-		obj.set("colormap", GradientColormap.create(PRESET_VALUES[i])))
+		if i == custom_idx:
+			# Seed the custom gradient from whatever is showing now, so switching to
+			# Custom starts identical and the user edits from there.
+			obj.set("colormap", _custom_colormap_from(obj.get("colormap")))
+		else:
+			obj.set("colormap", GradientColormap.create(PRESET_VALUES[i]))
+		_refresh_colormap_editor(editor, obj))
+
+	_refresh_colormap_editor(editor, obj)
+
+## Build a fresh preset=CUSTOM colormap whose gradient copies `src` (or a plain
+## black→white ramp when there's nothing to copy). Used when the user picks
+## "Custom" so editing begins from the currently-shown colors.
+func _custom_colormap_from(src: GradientColormap) -> GradientColormap:
+	var cm := GradientColormap.new()
+	cm.preset = GradientColormap.Preset.CUSTOM
+	var g := Gradient.new()
+	if src and src.gradient and src.gradient.get_point_count() > 0:
+		var po := PackedFloat32Array()
+		var pc := PackedColorArray()
+		for i in src.gradient.get_point_count():
+			po.append(src.gradient.get_offset(i))
+			pc.append(src.gradient.get_color(i))
+		g.offsets = po
+		g.colors = pc
+	else:
+		g.offsets = PackedFloat32Array([0.0, 1.0])
+		g.colors = PackedColorArray([Color.BLACK, Color.WHITE])
+	cm.set_gradient(g)
+	return cm
+
+## (Re)build the inline gradient editor: a preview strip, one row per stop
+## (color picker · draggable offset · remove), and an add button. Shown only for a
+## CUSTOM colormap. Rows index a stable per-refresh model (creation order); the
+## baked Gradient is always sorted by offset, so dragging a stop past another never
+## desyncs the rows. Structural edits (add/remove) rebuild the editor.
+func _refresh_colormap_editor(editor: VBoxContainer, obj: Object) -> void:
+	for c in editor.get_children():
+		c.queue_free()
+	var cm: GradientColormap = obj.get("colormap")
+	if cm == null or cm.preset != GradientColormap.Preset.CUSTOM or cm.gradient == null:
+		return
+
+	# Stable model in creation order; the baked gradient re-sorts a copy.
+	var model: Array = []
+	for i in cm.gradient.get_point_count():
+		model.append({"off": cm.gradient.get_offset(i), "col": cm.gradient.get_color(i)})
+
+	var strip := TextureRect.new()
+	strip.texture = cm.get_texture()
+	strip.custom_minimum_size = Vector2(0, 18)
+	strip.stretch_mode = TextureRect.STRETCH_SCALE
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.add_child(strip)
+
+	for i in model.size():
+		var stop_row := HBoxContainer.new()
+		editor.add_child(stop_row)
+
+		var picker := ColorPickerButton.new()
+		picker.custom_minimum_size = Vector2(44, 0)
+		picker.color = model[i]["col"]
+		stop_row.add_child(picker)
+		picker.color_changed.connect(func(c: Color):
+			model[i]["col"] = c
+			_apply_custom_model(cm, model))
+
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.01
+		slider.value = model[i]["off"]
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stop_row.add_child(slider)
+		slider.value_changed.connect(func(v: float):
+			model[i]["off"] = v
+			_apply_custom_model(cm, model))
+
+		var rm := Button.new()
+		rm.text = "✕"
+		rm.tooltip_text = "Remove this stop"
+		rm.disabled = model.size() <= 2  # a gradient needs at least two stops
+		stop_row.add_child(rm)
+		rm.pressed.connect(func():
+			if model.size() > 2:
+				model.remove_at(i)
+				_apply_custom_model(cm, model)
+				_refresh_colormap_editor(editor, obj))
+
+	var add_btn := Button.new()
+	add_btn.text = "+ Add Stop"
+	add_btn.tooltip_text = "Insert a new gradient stop at the midpoint"
+	add_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_btn.pressed.connect(func():
+		model.append({"off": 0.5, "col": Color.WHITE})
+		_apply_custom_model(cm, model)
+		_refresh_colormap_editor(editor, obj))
+	editor.add_child(add_btn)
+
+## Bake `model` (a list of {off, col}) into `cm`'s gradient — sorted by offset so
+## interpolation is correct regardless of row order. set_gradient emits `changed`,
+## which every object connects to its color re-apply, and re-bakes the shared
+## preview texture in place.
+func _apply_custom_model(cm: GradientColormap, model: Array) -> void:
+	var sorted := model.duplicate()
+	sorted.sort_custom(func(a, b): return a["off"] < b["off"])
+	var g := Gradient.new()
+	var po := PackedFloat32Array()
+	var pc := PackedColorArray()
+	for s in sorted:
+		po.append(s["off"])
+		pc.append(s["col"])
+	g.offsets = po
+	g.colors = pc
+	cm.set_gradient(g)
 
 func _fmt(v: Variant, is_int: bool) -> String:
 	return ("%d" % int(v)) if is_int else ("%.2f" % float(v))

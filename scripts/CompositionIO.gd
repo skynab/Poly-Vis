@@ -10,7 +10,8 @@ class_name CompositionIO
 # --- serialize -------------------------------------------------------------
 static func serialize(manager: VisualizationManager, camera: Node,
 		scene: Object = null, hud: Object = null, gizmo: Object = null,
-		wall: Object = null) -> Dictionary:
+		wall: Object = null, audio: Object = null, influence_ctrl: Object = null,
+		postfx: Object = null, skel_bind: Object = null, two_hand: Object = null) -> Dictionary:
 	var objs: Array = []
 	for o in manager.objects:
 		objs.append(serialize_object(o, manager._type_label(o)))
@@ -23,6 +24,16 @@ static func serialize(manager: VisualizationManager, camera: Node,
 		result["gizmo"] = _schema_to_dict(gizmo)
 	if wall and wall.has_method("get_param_schema"):
 		result["wall"] = _schema_to_dict(wall)
+	if audio and audio.has_method("get_param_schema"):
+		result["audio"] = _schema_to_dict(audio)
+	if influence_ctrl and influence_ctrl.has_method("get_param_schema"):
+		result["auto_bind"] = _schema_to_dict(influence_ctrl)
+	if postfx and postfx.has_method("get_param_schema"):
+		result["postfx"] = _schema_to_dict(postfx)
+	if skel_bind and skel_bind.has_method("get_param_schema"):
+		result["skeleton_bind"] = _schema_to_dict(skel_bind)
+	if two_hand and two_hand.has_method("get_param_schema"):
+		result["two_hand"] = _schema_to_dict(two_hand)
 	return result
 
 ## Encode every schema property of a single object into a flat Dictionary.
@@ -94,7 +105,8 @@ static func _encode_colormap(cm: GradientColormap) -> Variant:
 # --- deserialize -----------------------------------------------------------
 static func apply(data: Dictionary, manager: VisualizationManager, camera: Node,
 		scene: Object = null, hud: Object = null, gizmo: Object = null,
-		wall: Object = null) -> void:
+		wall: Object = null, audio: Object = null, influence_ctrl: Object = null,
+		postfx: Object = null, skel_bind: Object = null, two_hand: Object = null) -> void:
 	manager.clear_all()
 	for od in data.get("objects", []):
 		create_object(od, manager)
@@ -124,20 +136,75 @@ static func apply(data: Dictionary, manager: VisualizationManager, camera: Node,
 		if wall.has_method("reset_defaults"):
 			wall.reset_defaults()
 		_dict_to_schema(wall, data.get("wall", {}))
+	if audio:
+		# Same pattern: presets carry no "audio" block, so a live mic/beat tap
+		# from a previous session never survives a preset/composition load.
+		if audio.has_method("reset_defaults"):
+			audio.reset_defaults()
+		_dict_to_schema(audio, data.get("audio", {}))
+	if influence_ctrl:
+		# Same pattern: presets carry no "auto_bind" block, so auto-bind resets
+		# off on load (objects were already cleared above, taking any
+		# auto-spawned influences with them).
+		if influence_ctrl.has_method("reset_defaults"):
+			influence_ctrl.reset_defaults()
+		_dict_to_schema(influence_ctrl, data.get("auto_bind", {}))
+	if postfx:
+		# Same pattern: presets carry no "postfx" block, so a previous session's
+		# vignette/grain/grade never survives a preset/composition load.
+		if postfx.has_method("reset_defaults"):
+			postfx.reset_defaults()
+		_dict_to_schema(postfx, data.get("postfx", {}))
+	if skel_bind:
+		# Same pattern: presets carry no "skeleton_bind" block, so skeleton auto-bind
+		# resets off on load (objects were already cleared above, taking any
+		# auto-spawned bone influences with them).
+		if skel_bind.has_method("reset_defaults"):
+			skel_bind.reset_defaults()
+		_dict_to_schema(skel_bind, data.get("skeleton_bind", {}))
+	if two_hand:
+		# Same pattern: presets carry no "two_hand" block, so the two-hand control
+		# resets off on load (releasing any live parameter override first).
+		if two_hand.has_method("reset_defaults"):
+			two_hand.reset_defaults()
+		_dict_to_schema(two_hand, data.get("two_hand", {}))
 	if not manager.objects.is_empty():
 		manager.select(manager.objects[0])
 
 static func create_object(data: Dictionary, manager: VisualizationManager) -> Node3D:
 	var obj: Node3D = null
+	# Undo-free spawns: loading/duplicating a composition must not flood the undo
+	# history with a per-object add step (and recreation during undo/redo of a
+	# single add/remove must not nest a new action).
 	match String(data.get("type", "")):
 		"PolyMesh":
-			obj = manager.add_mesh()
+			obj = manager.spawn_mesh()
 		"PolyParticles":
-			obj = manager.add_particles()
+			obj = manager.spawn_particles()
 		"PolyCloth":
-			obj = manager.add_cloth()
+			obj = manager.spawn_cloth()
+		"PolyTrails":
+			obj = manager.spawn_trails()
+		"PolyMetaballs":
+			obj = manager.spawn_metaballs()
+		"PolyStrands":
+			obj = manager.spawn_strands()
+		"PolyBoids":
+			obj = manager.spawn_boids()
+		"PolyVoronoi":
+			obj = manager.spawn_voronoi()
+		"PolyLightField":
+			obj = manager.spawn_lightfield()
+		"PolyPlexus":
+			obj = manager.spawn_plexus()
+		"PolyFluid":
+			obj = manager.spawn_fluid()
+		"PolyRipple":
+			obj = manager.spawn_ripple()
+		"PolyArc":
+			obj = manager.spawn_arc()
 		"Influence":
-			obj = manager.add_influence()
+			obj = manager.spawn_influence()
 		_:
 			return null
 	var p = data.get("position", null)

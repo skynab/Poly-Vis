@@ -206,32 +206,24 @@ const PRESETS: Dictionary = {
 				}
 			},
 			{
-				"type": "PolyParticles",
+				"type": "PolyTrails",
 				"position": [0.0, 0.0, 0.0],
 				"params": {
-					"count": 2500,
-					"particle_lifetime": 3.0,
-					"emitter_shape": 1,
-					"emitter_extents": [0.3, 0.3, 0.3],
-					"emitter_size": 1.0,
-					"particle_shape": 4,
-					"particle_size": 0.035,
-					"particle_size_curve": true,
-					"particle_rotation_speed": 2.0,
-					"direction": [0.0, 1.0, 0.0],
-					"initial_speed": 4.0,
-					"spread": 0.35,
-					"gravity": [0.0, -1.5, 0.0],
-					"flow_scale": 1.1,
-					"flow_speed": 0.5,
-					"turbulence": 2.2,
-					"drag": 0.3,
-					"flow_seed": 5,
-					"follow_influence": true,
-					"palette_enable_1": true, "palette_color_1": [0.78, 0.74, 0.64, 1.0],
-					"palette_enable_2": true, "palette_color_2": [0.72, 0.6, 0.66, 1.0],
-					"palette_enable_3": true, "palette_color_3": [0.6, 0.68, 0.74, 1.0],
-					"particle_brightness": 1.2
+					"strand_count": 16,
+					"segments": 100,
+					"sample_hz": 60.0,
+					"width": 0.06,
+					"spread": 1.4,
+					"seed": 13,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.55, 1.0], "colors": [[0.42, 0.44, 0.5, 1.0], [0.66, 0.6, 0.62, 1.0], [0.82, 0.76, 0.68, 1.0]]},
+					"brightness": 1.3,
+					"opacity": 0.9,
+					"fade": 2.1,
+					"base_color": [0.72, 0.68, 0.64, 1.0],
+					"influence_tint": 0.7,
+					"speed_width_amount": 1.3,
+					"speed_brightness_amount": 1.0,
+					"speed_smoothing": 0.5
 				}
 			},
 			{
@@ -804,6 +796,1122 @@ const PRESETS: Dictionary = {
 		"camera": {
 			"target": [0.0, 0.0, 0.0],
 			"distance": 6.5
+		}
+	},
+
+	"Ribbon Chase": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTrails",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"strand_count": 10,
+					"segments": 90,
+					"sample_hz": 60.0,
+					"width": 0.16,
+					"spread": 0.7,
+					"seed": 7,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"brightness": 2.0,
+					"opacity": 1.0,
+					"fade": 1.8,
+					"base_color": [0.2, 0.7, 1.0, 1.0],
+					"influence_tint": 0.7
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.0,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.5, 0.1, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.02, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.8
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 8.0
+		}
+	},
+
+	"Merging Blobs": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMetaballs",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"bounds": 12.0,
+					"blob_radius": 1.1,
+					"smoothness": 0.8,
+					"quality": 112,
+					"surface_eps": 0.01,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 3.0,
+					"base_color": [0.85, 0.2, 0.45, 1.0],
+					"posterize": false,
+					"posterize_steps": 5,
+					"contrast": 1.0,
+					"brightness": 1.3,
+					"surface_roughness": 0.35,
+					"surface_metallic": 0.1,
+					"rim_strength": 0.6,
+					"rim_power": 3.0,
+					"rim_color": [1.0, 0.9, 0.8, 1.0],
+					"translucency": 0.15
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [-1.6, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.4,
+					"strength": 2.0,
+					"influence_color": [1.0, 0.55, 0.1, 1.0],
+					"show_visual": false,
+					"follow_mouse": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [1.6, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.4,
+					"strength": 2.0,
+					"influence_color": [0.2, 0.6, 1.0, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.02, 0.06, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 8.0
+		}
+	},
+
+	"Murmuration": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBoids",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 6000,
+					"particle_lifetime": 24.0,
+					"emitter_shape": 1,
+					"emitter_extents": [5.0, 4.0, 5.0],
+					"emitter_size": 1.4,
+					"particle_shape": 2,
+					"particle_size": 0.055,
+					"particle_size_curve": false,
+					"direction": [1.0, 0.0, 0.0],
+					"initial_speed": 3.0,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"neighbor_radius": 2.6,
+					"separation": 1.3,
+					"alignment": 2.2,
+					"cohesion": 1.5,
+					"max_speed": 6.5,
+					"wander_speed": 0.7,
+					"drag": 0.12,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 6.5,
+					"particle_brightness": 2.2
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 3.2,
+					"strength": 6.0,
+					"influence_color": [1.0, 0.3, 0.2, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.03, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 12.0
+		}
+	},
+
+	"Wildgrass": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyStrands",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"density": 9000,
+					"extent": 12.0,
+					"blade_length": 2.0,
+					"blade_width": 0.045,
+					"blade_curve": 0.55,
+					"seed": 7,
+					"stiffness": 1.1,
+					"sway_amount": 0.4,
+					"sway_speed": 1.1,
+					"surface_roughness": 0.9,
+					"surface_metallic": 0.0,
+					"colormap": {"preset": 4, "offsets": [], "colors": []},
+					"base_color": [0.1, 0.3, 0.12, 1.0],
+					"tip_color": [0.7, 0.9, 0.35, 1.0],
+					"brightness": 1.15,
+					"contrast": 1.1,
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"rim_strength": 0.4,
+					"rim_power": 3.0,
+					"rim_color": [0.9, 1.0, 0.7, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.5, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 4.0,
+					"strength": 3.5,
+					"influence_color": [1.0, 0.9, 0.4, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.5, 0.7, 0.85, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.25
+		},
+		"camera": {
+			"target": [0.0, 0.8, 0.0],
+			"distance": 11.0
+		}
+	},
+
+	"Shatter": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyVoronoi",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"subdivisions": 3,
+					"radius": 1.8,
+					"noise_amplitude": 0.28,
+					"noise_frequency": 1.1,
+					"noise_seed": 42,
+					"cell_size": 0.16,
+					"shatter_amount": 2.0,
+					"gap_falloff": 2.2,
+					"base_color": [0.05, 0.03, 0.08, 1.0],
+					"surface_roughness": 0.4,
+					"surface_metallic": 0.35,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"color_source": 4,
+					"color_min": 0.0,
+					"color_max": 1.4,
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"contrast": 1.15,
+					"brightness": 1.4,
+					"rim_strength": 0.8,
+					"rim_power": 3.0,
+					"rim_color": [1.0, 0.5, 0.2, 1.0],
+					"translucency": 0.0
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.2,
+					"strength": 4.5,
+					"influence_color": [1.0, 0.55, 0.15, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	"Signal Wall": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyLightField",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"grid_width": 56,
+					"grid_height": 32,
+					"cell_size": 0.18,
+					"cell_fill": 0.82,
+					"falloff": 2.5,
+					"cell_gain": 3.5,
+					"idle_brightness": 0.12,
+					"shimmer_amount": 0.35,
+					"shimmer_speed": 2.2,
+					"tint_strength": 0.85,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"base_color": [0.02, 0.02, 0.05, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.6,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.7, 0.2, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.0, 0.0, 0.0, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 10.0
+		}
+	},
+
+	"Comet Swarm": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTrails",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"strand_count": 18,
+					"segments": 110,
+					"sample_hz": 60.0,
+					"width": 0.09,
+					"spread": 1.6,
+					"seed": 13,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"brightness": 2.4,
+					"opacity": 1.0,
+					"fade": 2.4,
+					"base_color": [1.0, 0.6, 0.2, 1.0],
+					"influence_tint": 0.8,
+					"speed_width_amount": 1.4,
+					"speed_brightness_amount": 1.2,
+					"speed_smoothing": 0.5
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.0,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.85, 0.4, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 9.0
+		}
+	},
+
+	"Lava Lamp": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMetaballs",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"bounds": 14.0,
+					"blob_radius": 1.3,
+					"smoothness": 1.6,
+					"motion_stretch": 0.8,
+					"quality": 120,
+					"surface_eps": 0.01,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"color_source": 0,
+					"color_min": -3.0,
+					"color_max": 3.0,
+					"base_color": [1.0, 0.35, 0.05, 1.0],
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"contrast": 1.1,
+					"brightness": 1.4,
+					"surface_roughness": 0.5,
+					"surface_metallic": 0.0,
+					"rim_strength": 0.8,
+					"rim_power": 2.5,
+					"rim_color": [1.0, 0.5, 0.1, 1.0],
+					"translucency": 0.4
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, -2.2, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.6,
+					"strength": 2.2,
+					"influence_color": [1.0, 0.6, 0.1, 1.0],
+					"show_visual": false,
+					"follow_mouse": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 2.2, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.6,
+					"strength": 2.2,
+					"influence_color": [1.0, 0.8, 0.2, 1.0],
+					"show_visual": false,
+					"follow_mouse": true
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.04, 0.01, 0.0, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 9.0
+		}
+	},
+
+	"Music Sphere": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMesh",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"subdivisions": 4,
+					"radius": 1.7,
+					"noise_amplitude": 0.45,
+					"noise_frequency": 0.85,
+					"noise_seed": 5,
+					"render_mode": 0,
+					"base_color": [0.15, 0.45, 1.0, 1.0],
+					"surface_roughness": 0.35,
+					"surface_metallic": 0.25,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_source": 2,
+					"color_min": -1.0,
+					"color_max": 1.0,
+					"contrast": 1.1,
+					"brightness": 1.7,
+					"rim_strength": 1.4,
+					"rim_power": 3.0,
+					"rim_color": [0.5, 0.85, 1.0, 1.0],
+					"translucency": 0.15,
+					"animate": true,
+					"anim_amplitude": 0.35,
+					"anim_frequency": 1.0,
+					"anim_speed": 0.8
+				}
+			},
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 4000,
+					"particle_lifetime": 5.0,
+					"emitter_shape": 1,
+					"emitter_extents": [3.2, 3.2, 3.2],
+					"emitter_size": 1.0,
+					"particle_shape": 4,
+					"particle_size": 0.05,
+					"particle_size_curve": true,
+					"particle_rotation_speed": 1.0,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.2,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.6,
+					"flow_speed": 0.35,
+					"turbulence": 2.0,
+					"drag": 0.5,
+					"flow_seed": 9,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 4.0,
+					"particle_brightness": 1.4,
+					"brightness_audio_band": 1,
+					"brightness_audio_amount": 3.0
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7,
+			"beat_bloom_amount": 4.0
+		},
+		"audio": {
+			"enabled": true,
+			"input_source": 0,
+			"smoothing": 0.8,
+			"bass_gain": 1.5,
+			"mid_gain": 1.0,
+			"treble_gain": 1.0,
+			"beat_sensitivity": 1.25
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	"Mic Pulse": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 7000,
+					"particle_lifetime": 6.0,
+					"emitter_shape": 1,
+					"emitter_extents": [3.0, 3.0, 3.0],
+					"emitter_size": 1.2,
+					"particle_shape": 0,
+					"particle_size": 0.055,
+					"particle_size_curve": false,
+					"particle_rotation_speed": 0.5,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.3,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.7,
+					"flow_speed": 0.45,
+					"turbulence": 3.0,
+					"drag": 0.4,
+					"flow_seed": 17,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"color_source": 2,
+					"color_min": 0.0,
+					"color_max": 1.0,
+					"particle_brightness": 1.1,
+					"brightness_audio_band": 2,
+					"brightness_audio_amount": 3.2
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6,
+			"beat_bloom_amount": 2.0
+		},
+		"audio": {
+			"enabled": true,
+			"input_source": 0,
+			"smoothing": 0.65,
+			"bass_gain": 1.0,
+			"mid_gain": 1.7,
+			"treble_gain": 1.3,
+			"beat_sensitivity": 1.3
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
+	},
+
+	# Post-processing showcase: depth of field, film grain, chromatic aberration,
+	# vignette and a warm color grade over a single animating mesh, plus a HUD logo
+	# watermark (the only preset that ships a "postfx" or "hud" block).
+	"Cinematic": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMesh",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"subdivisions": 4,
+					"radius": 1.7,
+					"noise_amplitude": 0.4,
+					"noise_frequency": 1.1,
+					"noise_seed": 12,
+					"render_mode": 0,
+					"base_color": [0.5, 0.12, 0.08, 1.0],
+					"surface_roughness": 0.4,
+					"surface_metallic": 0.3,
+					"colormap": {"preset": 2, "offsets": [], "colors": []},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 1.0,
+					"contrast": 1.1,
+					"brightness": 1.3,
+					"rim_strength": 1.2,
+					"rim_power": 3.5,
+					"rim_color": [1.0, 0.7, 0.5, 1.0],
+					"translucency": 0.1,
+					"animate": true,
+					"anim_amplitude": 0.28,
+					"anim_frequency": 1.2,
+					"anim_speed": 0.5
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 2.4,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.55, 0.3, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.02, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"postfx": {
+			"enabled": true,
+			"vignette_amount": 0.45,
+			"vignette_softness": 0.5,
+			"dof_amount": 0.5,
+			"focus_distance": 6.5,
+			"focus_range": 2.5,
+			"mb_amount": 0.0,
+			"aberration_amount": 0.15,
+			"grain_amount": 0.08,
+			"grain_speed": 1.0,
+			"color_grade_enabled": true,
+			"grade_contrast": 1.12,
+			"grade_saturation": 1.15,
+			"grade_tint": [1.0, 0.96, 0.9, 1.0]
+		},
+		"hud": {
+			"enabled": true,
+			"logo": 0,
+			"corner": 3,
+			"size_scale": 0.12,
+			"opacity": 0.85,
+			"margin": 24.0,
+			"shadow_enabled": true,
+			"shadow_color": [0.0, 0.0, 0.0, 0.5],
+			"shadow_offset_x": 6.0,
+			"shadow_offset_y": 6.0,
+			"shadow_blur": 4.0
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.5
+		}
+	},
+
+	# Volumetric fog showcase: a self-lit warm haze (fog_emission) over a dark room
+	# with rising embers blooming through it (the only preset that enables fog).
+	"Ember Haze": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, -2.0, 0.0],
+				"params": {
+					"count": 5000,
+					"particle_lifetime": 7.0,
+					"emitter_shape": 2,
+					"emitter_extents": [4.0, 0.3, 4.0],
+					"emitter_size": 1.0,
+					"particle_shape": 0,
+					"particle_size": 0.045,
+					"particle_size_curve": true,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.5,
+					"spread": 0.4,
+					"gravity": [0.0, 0.15, 0.0],
+					"flow_scale": 0.5,
+					"flow_speed": 0.3,
+					"turbulence": 2.5,
+					"drag": 0.3,
+					"flow_seed": 21,
+					"colormap": {"preset": 0,
+						"offsets": [0.0, 0.5, 1.0],
+						"colors": [[0.25, 0.03, 0.0, 1.0], [1.0, 0.35, 0.05, 1.0], [1.0, 0.85, 0.45, 1.0]]},
+					"color_source": 1,
+					"color_min": 0.0,
+					"color_max": 4.0,
+					"particle_brightness": 2.4
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.03, 0.015, 0.01, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9,
+			"fog_enabled": true,
+			"fog_density": 0.06,
+			"fog_albedo": [0.25, 0.12, 0.06, 1.0],
+			"fog_emission": [0.35, 0.12, 0.04, 1.0],
+			"fog_length": 40.0,
+			"fog_gi_inject": 0.0
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 8.0
+		}
+	},
+
+	# Animated fractal-noise sky showcase (background_mode = Noise) with drifting
+	# glowing dust in front — the only preset that uses a procedural sky background.
+	"Drifting Nebula": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 4000,
+					"particle_lifetime": 10.0,
+					"emitter_shape": 1,
+					"emitter_extents": [5.0, 5.0, 5.0],
+					"emitter_size": 1.0,
+					"particle_shape": 0,
+					"particle_size": 0.04,
+					"particle_size_curve": true,
+					"direction": [0.0, 0.0, 0.0],
+					"initial_speed": 0.1,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.35,
+					"flow_speed": 0.2,
+					"turbulence": 1.5,
+					"drag": 0.6,
+					"flow_seed": 42,
+					"colormap": {"preset": 0,
+						"offsets": [0.0, 0.5, 1.0],
+						"colors": [[0.35, 0.12, 0.7, 1.0], [0.85, 0.35, 0.95, 1.0], [0.55, 0.8, 1.0, 1.0]]},
+					"color_source": 2,
+					"color_min": 0.0,
+					"color_max": 1.0,
+					"particle_brightness": 1.8
+				}
+			}
+		],
+		"scene": {
+			"background_mode": 1,
+			"bg_color": [0.04, 0.01, 0.12, 1.0],
+			"bg_color2": [0.5, 0.12, 0.6, 1.0],
+			"noise_scale": 2.5,
+			"noise_speed": 0.07,
+			"noise_contrast": 1.9,
+			"bloom_enabled": true,
+			"bloom_intensity": 0.8
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 9.0
+		}
+	},
+
+	# PolyPlexus showcase: a drifting constellation network over a dark room with
+	# bloom. A hidden follow-mouse influence gathers the nodes as you drag the cursor
+	# through the web (attract), the links tinting toward the influence color.
+	"Constellation": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyPlexus",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"node_count": 130,
+					"extent": 6.0,
+					"seed": 3,
+					"speed": 0.5,
+					"influence_response": 5.0,
+					"link_distance": 2.6,
+					"link_width": 0.022,
+					"node_size": 0.06,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"brightness": 1.7,
+					"opacity": 0.95,
+					"base_color": [0.4, 0.7, 1.0, 1.0],
+					"influence_tint": 0.85
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 2.5],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 3.0,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.55, 0.85, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.02, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 10.0
+		}
+	},
+
+	# PolyFluid showcase: a living Gray-Scott reaction-diffusion "dye pool" (magma
+	# colors) on a dark, bloomed backdrop, facing the camera head-on. A hidden
+	# follow-mouse influence splats dye wherever the cursor goes (attract) — drag to
+	# paint into the pattern and watch the reaction carry it. A central seed keeps it
+	# alive when idle. Coral pattern by default.
+	"Dye Pool": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyFluid",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"resolution": 256,
+					"size": 6.0,
+					"pattern": 0,
+					"feed": 0.0545,
+					"kill": 0.062,
+					"diffusion_u": 1.0,
+					"diffusion_v": 0.5,
+					"time_scale": 1.0,
+					"inject_amount": 1.0,
+					"seed_radius": 0.06,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"dye_gain": 2.8,
+					"brightness": 1.35,
+					"contrast": 1.0,
+					"posterize": false,
+					"posterize_steps": 5.0,
+					"base_color": [0.01, 0.005, 0.02, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.1,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.8, 0.4, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.005, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.8
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
+	},
+
+	# PolyRipple showcase: a lit, metallic-blue water plane over a dark bloomed room.
+	# A hidden follow-mouse influence drops a wake wherever the cursor goes (attract),
+	# the interference ripples spreading and reflecting across the toroidal surface.
+	# Viewed at the default 3/4 angle so the waves read across the plane.
+	"Ripple Pool": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyRipple",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"resolution": 256,
+					"size": 10.0,
+					"mesh_detail": 220,
+					"propagation": 0.42,
+					"damping": 0.997,
+					"inject_amount": 0.22,
+					"height_scale": 0.45,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"color_range": 0.8,
+					"brightness": 1.1,
+					"surface_roughness": 0.1,
+					"surface_metallic": 0.55,
+					"base_color": [0.08, 0.35, 0.65, 1.0],
+					"rim_strength": 0.45,
+					"rim_power": 3.0,
+					"rim_color": [0.75, 0.9, 1.0, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.7,
+					"strength": 4.0,
+					"influence_color": [0.8, 0.95, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.03, 0.06, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 12.0
+		}
+	},
+
+	# PolyArc showcase: crackling lightning between three (hidden) influences over a
+	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
+	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and
+	# morphs as you move the cursor. The arcs glow toward their endpoint colors.
+	"Arc Storm": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyArc",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"max_distance": 0.0,
+					"segments": 22,
+					"jitter": 0.32,
+					"width": 0.04,
+					"flicker_hz": 26.0,
+					"flicker": 0.45,
+					"branches": 3,
+					"branch_length": 0.45,
+					"seed": 5,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"brightness": 2.4,
+					"opacity": 0.95,
+					"base_color": [0.7, 0.85, 1.0, 1.0],
+					"influence_tint": 0.6
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [-2.6, -1.4, 0.0],
+				"params": {
+					"enabled": true, "mode": 0, "radius": 1.2, "strength": 1.0,
+					"influence_color": [0.5, 0.8, 1.0, 1.0], "show_visual": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [2.6, -1.4, 0.0],
+				"params": {
+					"enabled": true, "mode": 0, "radius": 1.2, "strength": 1.0,
+					"influence_color": [0.7, 0.6, 1.0, 1.0], "show_visual": false
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 1.8, 0.0],
+				"params": {
+					"enabled": true, "mode": 0, "radius": 1.2, "strength": 1.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0], "follow_mouse": true, "show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 1.1
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 8.5
+		}
+	},
+
+	# Particle-to-mesh morph showcase: a cloud of particles emitted from a sphere
+	# volume homes onto a procedural torus (morph_amount 0.9) with short tube trails
+	# streaming in. A hidden follow-mouse REPEL influence lets you carve a temporary
+	# dent in the shape that reforms as you drag. Dark room + bloom.
+	"Particle Sculpt": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 6000,
+					"particle_lifetime": 10.0,
+					"emitter_shape": 1,
+					"emitter_extents": [2.6, 2.6, 2.6],
+					"emitter_size": 1.0,
+					"particle_shape": 0,
+					"particle_size": 0.035,
+					"particle_size_curve": false,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.2,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.6,
+					"flow_speed": 0.3,
+					"turbulence": 1.2,
+					"drag": 0.4,
+					"flow_seed": 3,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 3.0,
+					"particle_brightness": 1.6,
+					"trails_enabled": true,
+					"trail_length": 0.32,
+					"trail_width": 0.018,
+					"morph_shape": 2,
+					"morph_amount": 0.9,
+					"morph_speed": 6.0,
+					"morph_size": 1.9
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true, "mode": 1, "radius": 2.0, "strength": 3.0,
+					"influence_color": [1.0, 0.5, 0.3, 1.0], "follow_mouse": true, "show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.9
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
+		}
+	},
+
+	# Kaleidoscope PostFX showcase: an ordinary turbulent particle field folded into a
+	# slowly-spinning 8-way mandala by the post pass. Any scene can be turned into this
+	# by raising kaleido_segments in the Post FX section.
+	"Kaleidoscope": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 5000,
+					"particle_lifetime": 7.0,
+					"emitter_shape": 1,
+					"emitter_extents": [3.0, 3.0, 3.0],
+					"particle_shape": 3,
+					"particle_size": 0.06,
+					"direction": [0.0, 1.0, 0.0],
+					"initial_speed": 0.3,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"flow_scale": 0.7,
+					"flow_speed": 0.5,
+					"turbulence": 3.0,
+					"drag": 0.4,
+					"flow_seed": 11,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 3.5,
+					"particle_brightness": 1.5
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.01, 0.04, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"postfx": {
+			"enabled": true,
+			"kaleido_segments": 8.0,
+			"kaleido_spin": 0.18,
+			"aberration_amount": 0.15
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 7.0
 		}
 	}
 }

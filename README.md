@@ -10,6 +10,36 @@ stills or image sequences.
 
 ---
 
+## Gallery
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/petal-storm.png" width="420" alt="Heavily displaced, bloom-lit petal mesh on black"><br>
+      <sub>Petal Storm — a heavily displaced, bloom-lit mesh</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/dye-pool.png" width="420" alt="Interactive Gray-Scott reaction-diffusion dye pool"><br>
+      <sub>Dye Pool — an interactive reaction-diffusion field you paint into</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/sculpted-cloth.png" width="420" alt="Crumpled low-poly cloth surface with a torn hole"><br>
+      <sub>PolyCloth — a domain-warped drape with punched holes</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/music-sphere.png" width="420" alt="Glowing ice sphere wrapped in a spark aura"><br>
+      <sub>Music Sphere — an audio-reactive mesh in a bass-reactive spark aura</sub>
+    </td>
+  </tr>
+</table>
+
+> Screenshots live in [`docs/screenshots/`](docs/screenshots/) — see the manifest
+> there for the expected filenames.
+
+---
+
 ## Features
 
 - **Procedural visualizations**, each fully parameterized in a side panel:

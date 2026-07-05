@@ -44,8 +44,16 @@ uniform int u_color_source = 3;
 uniform vec2 u_color_range = vec2(0.0, 3.0);
 
 // Mesh-surface emission points, baked by PolyParticles.gd (one texel per vertex).
+// Also reused as the morph target surface.
 uniform sampler2D emission_points : filter_nearest, repeat_disable;
 uniform int u_point_count = 0;
+
+// Morph: home particles onto their stable target point on emission_points, blending
+// from pure flow (0) to fully settled (1). u_system_transform places the object-space
+// target points into world space (where the particles simulate).
+uniform float u_morph_amount = 0.0;
+uniform float u_morph_speed = 5.0;
+uniform mat4 u_system_transform;
 
 // Influence fields (Prompt 5.2): signed strength + attracts, - repels.
 uniform int u_influence_count = 0;
@@ -188,6 +196,16 @@ void process() {
 		iw += fall;
 	}
 	VELOCITY *= clamp(1.0 - u_drag * DELTA, 0.0, 1.0);
+
+	// Morph: steer toward this particle's stable target point on the shape. At
+	// amount 1 the velocity homes straight to the target (settling as it arrives);
+	// blended with the flow velocity below that.
+	if (u_morph_amount > 0.0001 && u_point_count > 0) {
+		int m_idx = min(int(CUSTOM.x * float(u_point_count)), u_point_count - 1);
+		vec3 t_local = texelFetch(emission_points, ivec2(m_idx, 0), 0).xyz;
+		vec3 t_world = (u_system_transform * vec4(t_local, 1.0)).xyz;
+		VELOCITY = mix(VELOCITY, (t_world - pos) * u_morph_speed, u_morph_amount);
+	}
 
 	CUSTOM.y = clamp(CUSTOM.y + DELTA / LIFETIME, 0.0, 1.0);
 
