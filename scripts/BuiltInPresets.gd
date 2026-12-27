@@ -1963,6 +1963,408 @@ const PRESETS: Dictionary = {
 		}
 	},
 
+	# --- Ink, slime mold and tunnel variations ---------------------------------
+	# Each has a hidden follow-mouse influence. The flat fields are 17 x 9.4 m, enough to
+	# fill a 16:9 view at the default angle; missing params keep the class defaults.
+
+	# Black and indigo ink on paper: PolyInk on a light background, with slow, wide
+	# strokes.
+	"Sumi Ink": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyInk",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 17.0,
+					"height": 9.4,
+					"swirl": 0.12,
+					"drag": 0.6,
+					"push": 0.8,
+					"fade": 0.07,
+					"ink_amount": 0.85,
+					"brush_size": 0.4,
+					"idle_stir": 0.5,
+					"cycle_speed": 0.05,
+					"brightness": 1.0,
+					"contrast": 0.75,
+					"relief": 0.0,
+					"base_color": [0.93, 0.9, 0.83, 1.0],
+					"colormap": {"preset": 0, "offsets": [0.0, 0.7, 1.0], "colors": [[0.02, 0.02, 0.03, 1.0], [0.05, 0.06, 0.12, 1.0], [0.12, 0.16, 0.38, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.93, 0.9, 0.83, 1.0],
+			"bloom_enabled": false,
+			"bloom_intensity": 0.0
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# PolyInk folded by the PostFX kaleidoscope: every stroke becomes a turning flower.
+	"Ink Mandala": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyInk",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 17.0,
+					"height": 9.4,
+					"swirl": 0.2,
+					"fade": 0.06,
+					"drag": 0.1,
+					"push": 1.4,
+					"ink_amount": 0.8,
+					"brush_size": 0.8,
+					"idle_stir": 1.0,
+					"cycle_speed": 0.25,
+					"brightness": 1.2,
+					"colormap": {"preset": 9, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.3,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.02, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"postfx": {
+			"enabled": true,
+			"kaleido_segments": 6.0,
+			"kaleido_spin": 0.08,
+			"vignette_amount": 0.3
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# Three PolyPhysarum species that follow their own kind and avoid the others.
+	"Rival Colonies": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyPhysarum",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 17.0,
+					"height": 9.4,
+					"resolution": 720,
+					"agents": 250,
+					"start_shape": 2,
+					"species": 3,
+					"rivalry": 1.2,
+					"speed": 1.2,
+					"sensor_distance": 12.0,
+					"sensor_angle": 45.0,
+					"restlessness": 0.7,
+					"renewal": 0.2,
+					"evaporation": 3.0,
+					"gain": 0.35,
+					"brightness": 1.0,
+					"contrast": 1.4,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.5, 1.0], "colors": [[0.0, 0.5, 1.0, 1.0], [1.0, 0.25, 0.45, 1.0], [1.0, 0.75, 0.15, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.4,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.4
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# Fine, icy PolyPhysarum threads. The cursor is poison here: it melts a hole they grow
+	# back into.
+	"Frost Veins": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyPhysarum",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 17.0,
+					"height": 9.4,
+					"resolution": 900,
+					"agents": 300,
+					"start_shape": 2,
+					"species": 1,
+					"speed": 1.0,
+					"sensor_distance": 8.0,
+					"sensor_angle": 40.0,
+					"turn_angle": 35.0,
+					"restlessness": 0.9,
+					"renewal": 0.7,
+					"evaporation": 4.0,
+					"gain": 0.4,
+					"brightness": 1.3,
+					"colormap": {"preset": 6, "offsets": [], "colors": []},
+					"base_color": [0.01, 0.02, 0.06, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 1.3,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.02, 0.06, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# The Organic PolyTunnel style: a slow drift through smooth glowing chambers.
+	"Bone Cathedral": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 1,
+					"curve": 0.7,
+					"twist": 0.04,
+					"view_distance": 26.0,
+					"quality": 64,
+					"sharpness": 0.5,
+					"speed": 1.2,
+					"spin": 2.0,
+					"colormap": {"preset": 4, "offsets": [], "colors": []},
+					"color_speed": 0.03,
+					"glow": 0.9,
+					"brightness": 1.2,
+					"base_color": [0.0, 0.02, 0.03, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.8,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.6, 0.25, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.0, 0.02, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# PolyTunnel as a backdrop: a PolyBoids flock flying ahead of you, fleeing the cursor.
+	"Warp Swarm": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 0,
+					"curve": 1.4,
+					"twist": 0.15,
+					"view_distance": 26.0,
+					"quality": 64,
+					"sharpness": 0.5,
+					"speed": 5.0,
+					"spin": 8.0,
+					"influence_response": 0.5,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.5, 1.0], "colors": [[0.03, 0.05, 0.3, 1.0], [0.1, 0.35, 1.0, 1.0], [0.75, 0.25, 1.0, 1.0]]},
+					"color_speed": 0.08,
+					"glow": 0.8,
+					"brightness": 0.9
+				}
+			},
+			{
+				"type": "PolyBoids",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 2500,
+					"particle_lifetime": 20.0,
+					"emitter_shape": 1,
+					"emitter_extents": [1.6, 1.6, 1.6],
+					"particle_shape": 2,
+					"particle_size": 0.1,
+					"initial_speed": 1.5,
+					"spread": 1.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"neighbor_radius": 1.4,
+					"separation": 1.0,
+					"alignment": 1.6,
+					"cohesion": 2.6,
+					"max_speed": 2.5,
+					"wander_speed": 0.6,
+					"drag": 0.3,
+					"colormap": {"preset": 7, "offsets": [], "colors": []},
+					"color_source": 3,
+					"color_min": 0.0,
+					"color_max": 2.5,
+					"particle_brightness": 2.0
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 1.5,
+					"strength": 5.0,
+					"influence_color": [0.3, 0.7, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# Audio-reactive PolyTunnel: surges on the beat, glows with the bass. Turns audio on
+	# when loaded, like Music Sphere.
+	"Beat Tunnel": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 0,
+					"curve": 0.6,
+					"twist": 0.2,
+					"view_distance": 28.0,
+					"quality": 64,
+					"sharpness": 0.5,
+					"speed": 2.0,
+					"spin": 10.0,
+					"beat_speed_amount": 4.0,
+					"bass_glow_amount": 2.5,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.5, 1.0], "colors": [[0.0, 0.7, 0.9, 1.0], [0.45, 0.1, 0.9, 1.0], [1.0, 0.1, 0.5, 1.0]]},
+					"color_speed": 0.12,
+					"glow": 0.8,
+					"brightness": 1.1
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.5,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.5, 0.9, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6,
+			"beat_bloom_amount": 1.5
+		},
+		"audio": {
+			"enabled": true,
+			"input_source": 0,
+			"smoothing": 0.7,
+			"bass_gain": 1.5,
+			"mid_gain": 1.0,
+			"treble_gain": 1.0,
+			"beat_sensitivity": 1.25
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# --- end variations ---
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and

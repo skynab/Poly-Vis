@@ -1142,7 +1142,9 @@ Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Cryst
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
-Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
+Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
+Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1156,6 +1158,10 @@ wave height-field plane you trail a wake across with a hidden follow-mouse influ
 follow-mouse influence and stirred automatically when idle. **Slime Mold** is the
 PolyPhysarum showcase: a glowing magma web growing out of a ring, fed by the cursor.
 **Neon Tunnel** and **Fractal Corridor** are the PolyTunnel showcases.
+Variations on those three types: **Sumi Ink** (black ink on light paper), **Ink
+Mandala** (ink + PostFX kaleidoscope), **Rival Colonies** (three slime species),
+**Frost Veins** (fine icy web, cursor is poison), **Bone Cathedral** (Organic tunnel),
+**Warp Swarm** (PolyBoids flying inside a tunnel) and **Beat Tunnel** (audio-reactive).
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
 influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
@@ -1199,7 +1205,7 @@ passes. **Comet Swarm** (PolyTrails) — 18 fiery ribbons with motion reactivity
 (PolyMetaballs) — warm translucent height-coloured blobs merging between a static
 lower influence and a follow-mouse upper one.
 
-Two audio-reactive showcases ship an `"audio"` block with `enabled: true` +
+Three audio-reactive showcases (the two below and **Beat Tunnel**) ship an `"audio"` block with `enabled: true` +
 `input_source: 0` (System / mic-input) so they start reacting on load — the only
 built-in presets that do (every other preset carries no `"audio"` block, so audio
 resets off). **Music Sphere** (system audio → PolyMesh) — a bright ICE-tinted poly

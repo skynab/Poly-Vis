@@ -84,11 +84,11 @@ float map(vec3 p, out float mark, out float lit) {
 		float seam = max(seam_a, seam_z);
 		float ring = floor(p.z);
 		float plate = floor(a) + 12.0 * mod(ring, PERIOD);
-		float raise = 0.05 + 0.14 * hash1(plate);
+		float raise = 0.03 + 0.08 * hash1(plate);
 		mark = hash1(mod(ring, PERIOD) + 3.0) * 0.6 + 0.2;
 		float pulse = 0.35 + 0.65 * step(0.6, hash1(plate + 9.0 + floor(u_time * 1.5)));
 		lit = smoothstep(0.42, 0.49, seam) * pulse;
-		return 1.35 - r - raise * smoothstep(0.47, 0.42, seam);
+		return 1.35 - r - raise * smoothstep(0.47, 0.36, seam);
 	} else if (u_style == 1) {
 		// Gyroid: smooth, bone-like chambers with a clear way through the middle.
 		vec3 q = p * K * 24.0;
@@ -193,7 +193,7 @@ void fragment() {
 		float facing = max(dot(n, -rd), 0.0);
 		float edge = pow(1.0 - facing, 3.0);
 		// Dark walls, so the lit parts carry the picture.
-		col = tint * tint * (0.03 + 0.22 * facing / (1.0 + t * t * 0.03) + 0.2 * edge);
+		col = tint * tint * (0.03 + 0.15 * facing / (1.0 + t * t * 0.03) + 0.2 * edge);
 		col += tint * lit * 1.5 * u_glow;
 		for (int i = 0; i < u_influence_count; i++) {
 			vec3 v = p - v_spot[i].xyz;
