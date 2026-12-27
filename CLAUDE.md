@@ -54,14 +54,14 @@ Central object registry. All managed objects (`PolyMesh`, `PolyParticles`,
 Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
-`spawn_ink()`,
+`spawn_ink()`, `spawn_physarum()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
 InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
-`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_influence(select_after=true)` wrap the
+`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -472,6 +472,31 @@ edges ragged; `pressure_passes` are cheap; lower `ink_resolution` first for spee
 Changing the aspect ratio or resolutions resizes the grids and clears the ink. The
 **Ink Flow** preset rotates the quad to face the default camera so ink lands under the
 cursor.
+
+### PolyPhysarum
+`MeshInstance3D` (a flat `QuadMesh`, `width` × `height`) rendering a **slime mold**:
+hundreds of thousands of agents that deposit trails and steer along them, growing
+vein networks that keep rewiring. GPU-only, on two A/B `SubViewport` pairs that take
+turns (`_index`), stepped by hand with `UPDATE_ONCE` like PolyInk; tree order is draw
+order, so agents come before trails:
+- **Agents** — one pixel per agent, `AGENT_COLUMNS` (512) wide. HDR 2D targets are only
+  16-bit float, too coarse for a position, so it is stored split: R/G whole trail pixel,
+  A packed 5-bit sub-pixel fractions, B heading. Whole numbers are exact only up to 2048,
+  hence `MAX_PIXELS` (wide fields lower the effective `resolution`).
+- **Trail** — a `ColorRect` blurs and evaporates the previous map, then a
+  `MeshInstance2D` point cloud in the same viewport draws every agent additively. The
+  points carry no data (the shader looks agents up by `VERTEX_ID`), so the canvas item
+  needs an explicit custom rect or it is culled. RGB = one trail per species.
+
+The deposit is normalized so the average trail level is always 1: agent count,
+resolution and evaporation change the pattern, not the brightness. Pixel-based settings
+(`speed`, `sensor_distance`) are relative to a 720 px tall field. Attract influences are
+food (agents turn toward them, easing off at the centre so they stream through instead
+of piling up); repel influences are poison (agents flee, trails dissolve). The field is a
+torus. `restlessness` + `renewal` stop the network settling into a few thick loops —
+at low values a Ring start stays a ring. With `species` 1 the colormap maps density;
+with 2–3 each species takes one colormap colour. Changing `agents`, the size or
+`resolution` restarts the colony. Preset: **Slime Mold**.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1097,7 +1122,7 @@ Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Cryst
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
-Ink Flow, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Ink Flow, Slime Mold, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1108,7 +1133,8 @@ reaction-diffusion field on a dark bloomed backdrop that you paint into with a h
 follow-mouse influence. **Ripple Pool** is the PolyRipple showcase: a lit metallic-blue
 wave height-field plane you trail a wake across with a hidden follow-mouse influence.
 **Ink Flow** is the PolyInk showcase: rainbow ink in a dark tank, dragged by a hidden
-follow-mouse influence and stirred automatically when idle.
+follow-mouse influence and stirred automatically when idle. **Slime Mold** is the
+PolyPhysarum showcase: a glowing magma web growing out of a ring, fed by the cursor.
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
 influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
@@ -1330,6 +1356,16 @@ PolyInk's **display** shader (unshaded). Lays the dye (premultiplied linear RGB 
 coverage) over `u_base_color`, so it works on dark and light backgrounds. `u_show_b`
 picks the dye viewport written last; `u_relief` fakes a wet surface from the coverage
 slope. No colormap lookup — colour is baked into the dye.
+
+### poly_physarum_agents / _trail / _deposit .gdshader (canvas_item)
+PolyPhysarum's simulation passes. `_agents` (sense, turn, move) and `_trail` (blur,
+evaporate) are `blend_disabled` data passes on a `ColorRect`; `_deposit` is `blend_add`
+on a point mesh, placing each vertex from the agent texture. Random numbers are
+reseeded every step via `u_seed`.
+
+### poly_physarum.gdshader (spatial)
+PolyPhysarum's **display** shader (unshaded): trail level → `1 - exp(-v * gain)` →
+colormap (one species) or a sum of per-species colours, over `u_base_color`.
 
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,

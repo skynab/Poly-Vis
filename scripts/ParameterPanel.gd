@@ -28,6 +28,7 @@ const _ADD_TYPES := [
 	{ "label": "Ripple",      "method": "add_ripple" },
 	{ "label": "Arc",         "method": "add_arc" },
 	{ "label": "Ink",         "method": "add_ink" },
+	{ "label": "Slime Mold",  "method": "add_physarum" },
 	{ "label": "Influence",   "method": "add_influence" },
 ]
 

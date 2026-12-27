@@ -39,7 +39,8 @@ func is_managed(node: Node) -> bool:
 		or node is PolyTrails or node is PolyMetaballs or node is PolyStrands \
 		or node is PolyBoids or node is PolyVoronoi or node is PolyLightField \
 		or node is PolyPlexus or node is PolyFluid or node is PolyRipple \
-		or node is PolyArc or node is PolyInk or node is InfluenceObject
+		or node is PolyArc or node is PolyInk \
+		or node is PolyPhysarum or node is InfluenceObject
 
 # --- undo-free spawn primitives --------------------------------------------
 # These add an object without recording an undo step. Used by CompositionIO
@@ -86,6 +87,9 @@ func spawn_arc() -> Node3D:
 
 func spawn_ink() -> Node3D:
 	return _register(PolyInk.new())
+
+func spawn_physarum() -> Node3D:
+	return _register(PolyPhysarum.new())
 
 ## `select_after` is false for influences spawned silently by
 ## InfluenceController's auto-bind (so a newly-streamed rigid body doesn't
@@ -141,6 +145,9 @@ func add_arc() -> Node3D:
 func add_ink() -> Node3D:
 	return _record_add(spawn_ink())
 
+func add_physarum() -> Node3D:
+	return _record_add(spawn_physarum())
+
 func add_influence(select_after: bool = true) -> Node3D:
 	return _record_add(spawn_influence(select_after))
 
@@ -192,6 +199,8 @@ func _type_label(obj: Node) -> String:
 		return "PolyArc"
 	if obj is PolyInk:
 		return "PolyInk"
+	if obj is PolyPhysarum:
+		return "PolyPhysarum"
 	if obj is InfluenceObject:
 		return "Influence"
 	return "Object"

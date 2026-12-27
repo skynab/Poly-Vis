@@ -1800,6 +1800,65 @@ const PRESETS: Dictionary = {
 		}
 	},
 
+	# PolyPhysarum showcase: a slime mold growing out of a ring into a restless web of
+	# glowing veins. The hidden follow-mouse influence is food the colony crawls toward;
+	# switch it to Repel to poison it. Rotated to face the default camera like Ink Flow.
+	"Slime Mold": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyPhysarum",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 10.6,
+					"height": 6.0,
+					"resolution": 720,
+					"agents": 250,
+					"start_shape": 0,
+					"species": 1,
+					"rivalry": 1.0,
+					"speed": 1.2,
+					"sensor_distance": 14.0,
+					"sensor_angle": 45.0,
+					"turn_angle": 25.0,
+					"restlessness": 0.8,
+					"renewal": 0.4,
+					"evaporation": 3.0,
+					"blur": 0.3,
+					"influence_response": 1.0,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"gain": 0.3,
+					"brightness": 1.2,
+					"contrast": 1.0,
+					"base_color": [0.01, 0.01, 0.02, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.0,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.8, 0.4, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and
