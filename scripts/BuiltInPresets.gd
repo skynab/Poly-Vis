@@ -1859,6 +1859,110 @@ const PRESETS: Dictionary = {
 		}
 	},
 
+	# PolyTunnel showcases: endless flythroughs whose walls bulge toward the cursor (a
+	# hidden follow-mouse influence). Turn on Audio Reactivity to surge on the beat.
+	"Neon Tunnel": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 0,
+					"curve": 1.0,
+					"twist": 0.08,
+					"view_distance": 24.0,
+					"quality": 64,
+					"sharpness": 0.5,
+					"speed": 2.5,
+					"spin": 4.0,
+					"beat_speed_amount": 1.0,
+					"bass_glow_amount": 1.0,
+					"influence_response": 1.0,
+					"colormap": {"preset": 7, "offsets": [], "colors": []},
+					"color_speed": 0.05,
+					"glow": 1.0,
+					"brightness": 1.2,
+					"contrast": 1.0,
+					"base_color": [0.01, 0.01, 0.03, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.5,
+					"strength": 3.0,
+					"influence_color": [0.4, 0.8, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	"Fractal Corridor": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 2,
+					"curve": 0.4,
+					"twist": 0.05,
+					"view_distance": 28.0,
+					"quality": 64,
+					"sharpness": 0.5,
+					"speed": 1.5,
+					"spin": 3.0,
+					"beat_speed_amount": 1.0,
+					"bass_glow_amount": 1.0,
+					"influence_response": 1.0,
+					"colormap": {"preset": 5, "offsets": [], "colors": []},
+					"color_speed": 0.05,
+					"glow": 1.0,
+					"brightness": 1.2,
+					"contrast": 1.0,
+					"base_color": [0.01, 0.01, 0.03, 1.0]
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.5,
+					"strength": 3.0,
+					"influence_color": [0.4, 0.8, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and

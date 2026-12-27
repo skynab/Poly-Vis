@@ -54,14 +54,14 @@ Central object registry. All managed objects (`PolyMesh`, `PolyParticles`,
 Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
-`spawn_ink()`, `spawn_physarum()`,
+`spawn_ink()`, `spawn_physarum()`, `spawn_tunnel()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
 InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
-`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_influence(select_after=true)` wrap the
+`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_tunnel()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -239,7 +239,7 @@ adds `audio_reactor.beat * beat_smoothness_amount` to `smoothness` straight into
 `smin` blend widens on each beat then decays — the same non-destructive audio-band
 pattern as `PolyParticles.brightness_audio_amount`, wired the same way
 (`VisualizationManager._register` sets `audio_reactor` on new
-`PolyParticles`/`PolyBoids`/`PolyMetaballs`), and a no-op with no audio (`beat` 0).
+`PolyParticles`/`PolyBoids`/`PolyMetaballs`/`PolyTunnel`), and a no-op with no audio (`beat` 0).
 Color reuses `GradientColormap` (`color_source`: World Height / Distance /
 Normal) plus the posterize / contrast / rim / influence-tint conventions from
 `polymesh_deform.gdshader`. `quality` (max steps) and `surface_eps` are the
@@ -497,6 +497,26 @@ torus. `restlessness` + `renewal` stop the network settling into a few thick loo
 at low values a Ring start stays a ring. With `species` 1 the colormap maps density;
 with 2–3 each species takes one colormap colour. Changing `agents`, the size or
 `resolution` restarts the colony. Preset: **Slime Mold**.
+
+### PolyTunnel
+`MeshInstance3D` rendering an **infinite flythrough** that surrounds the viewer —
+everything else is an object you look at. `poly_tunnel.gdshader` raymarches it on a
+`ColorRect` in a `SubViewport` sized to the window × `sharpness` (the main GPU knob),
+and a full-screen quad (`poly_tunnel_display.gdshader`) draws the result just short of
+the far plane, so other objects float in front. Rays are built in view space: the view
+is always straight down the tunnel, the orbit camera moves only the other objects, and
+the node's own transform does nothing. **Not** `@tool`, since it would cover the editor
+viewport. Three `style`s: Neon Rings, Organic (gyroid), Fractal (Menger lattice).
+
+`_process` integrates `_travel` on the CPU so speed can change smoothly, wrapped at
+`PERIOD` (96, duplicated in the shader). **Everything that depends on Z in the shader
+must repeat over that distance** (whole multiples of `K`, cell sizes dividing 96) or a
+jump appears; `twist` is exempt because it is measured from the viewer. Influences are
+passed as view directions; the vertex stage marches to the wall each one points at
+(`v_spot`), where attract swells the wall, repel hollows it, and both light it in the
+influence's colour. Audio (`audio_reactor`, wired in `_register`): `beat_speed_amount`
+surges forward, `bass_glow_amount` swells the glow. Presets: **Neon Tunnel**, **Fractal
+Corridor**.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1122,7 +1142,7 @@ Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Cryst
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
-Ink Flow, Slime Mold, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1135,6 +1155,7 @@ wave height-field plane you trail a wake across with a hidden follow-mouse influ
 **Ink Flow** is the PolyInk showcase: rainbow ink in a dark tank, dragged by a hidden
 follow-mouse influence and stirred automatically when idle. **Slime Mold** is the
 PolyPhysarum showcase: a glowing magma web growing out of a ring, fed by the cursor.
+**Neon Tunnel** and **Fractal Corridor** are the PolyTunnel showcases.
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
 influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
@@ -1366,6 +1387,12 @@ reseeded every step via `u_seed`.
 ### poly_physarum.gdshader (spatial)
 PolyPhysarum's **display** shader (unshaded): trail level → `1 - exp(-v * gain)` →
 colormap (one species) or a sum of per-species colours, over `u_base_color`.
+
+### poly_tunnel.gdshader (canvas_item) / poly_tunnel_display.gdshader (spatial)
+PolyTunnel's raymarcher and its backdrop quad. `map()` returns the undisturbed wall
+distance plus `mark` (colour coordinate) and `lit` (glow); `reshape()` applies the
+influences on top. Glow also accumulates along the ray (`halo`). To add a style, add a
+branch in `map()` that keeps the centre line clear and repeats every `PERIOD`.
 
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,
