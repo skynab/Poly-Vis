@@ -54,13 +54,14 @@ Central object registry. All managed objects (`PolyMesh`, `PolyParticles`,
 Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
+`spawn_ink()`, `spawn_physarum()`, `spawn_tunnel()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
 InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
-`add_voronoi()` / `add_lightfield()` / `add_influence(select_after=true)` wrap the
+`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_tunnel()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -238,7 +239,7 @@ adds `audio_reactor.beat * beat_smoothness_amount` to `smoothness` straight into
 `smin` blend widens on each beat then decays — the same non-destructive audio-band
 pattern as `PolyParticles.brightness_audio_amount`, wired the same way
 (`VisualizationManager._register` sets `audio_reactor` on new
-`PolyParticles`/`PolyBoids`/`PolyMetaballs`), and a no-op with no audio (`beat` 0).
+`PolyParticles`/`PolyBoids`/`PolyMetaballs`/`PolyTunnel`), and a no-op with no audio (`beat` 0).
 Color reuses `GradientColormap` (`color_source`: World Height / Distance /
 Normal) plus the posterize / contrast / rim / influence-tint conventions from
 `polymesh_deform.gdshader`. `quality` (max steps) and `surface_eps` are the
@@ -444,6 +445,78 @@ via quad-local **X/Z** (`to_local`, matching the display shader's `VERTEX.xz/siz
 driven serialization; the **Ripple Pool** preset pairs it with a hidden follow-mouse
 influence + an ICE colormap over a dark bloomed room (drag to trail a wake), viewed at
 the default 3/4 angle so the waves read across the plane.
+
+### PolyInk
+`MeshInstance3D` (a flat `QuadMesh`, `width` × `height`) rendering **flowing coloured
+ink** — a real 2D incompressible fluid, where PolyFluid's patterns grow but never flow.
+One step is a chain of `SubViewport`s built by `_build_chain()`; sibling viewports draw
+in tree order, so **the order they are added is the algorithm**: `Velocity` (advect +
+drag + swirl + brush forces) → `Pressure0..N` (link 0 measures divergence and
+warm-starts from last step's pressure; each later link folds two Jacobi iterations into
+one pass) → `Project` (subtract the pressure gradient, store curl for the swirl force)
+→ `Dye0`/`Dye1`, which take turns (one per step) so the ink is resampled only once per
+step. All targets are `use_hdr_2d` (values go negative) with `transparent_bg` (keeps
+alpha, which holds ink coverage) and are stepped by hand with `UPDATE_ONCE`, so nothing
+simulates while the node is hidden. `_step(real_dt)` runs at most ~60 times a second
+with the real elapsed time (capped at `MAX_STEP`), so speed is frame-rate independent.
+
+**Brushes:** `set_influences()` only stores positions (`_to_field()`: node-local XY →
+"height space", x 0..aspect, y 0..1); `_push_brushes()` turns each influence's movement
+since the last step into a stroke. Attract drags the fluid and lays down ink; repel
+blows outward and washes ink away. After `IDLE_DELAY` seconds without movement,
+`idle_stir` fades in 3 automatic brushes, hence `MAX_BRUSHES` = 8 + 3 = 11 (the array
+size in the velocity and dye shaders). `ink_color` picks Colormap Cycle (each brush
+sweeps the colormap over time) or the influence's own colour. The dye stores its colour,
+so changing the colormap affects new ink only. Tuning: `swirl` above ~0.3 makes stroke
+edges ragged; `pressure_passes` are cheap; lower `ink_resolution` first for speed.
+Changing the aspect ratio or resolutions resizes the grids and clears the ink. The
+**Ink Flow** preset rotates the quad to face the default camera so ink lands under the
+cursor.
+
+### PolyPhysarum
+`MeshInstance3D` (a flat `QuadMesh`, `width` × `height`) rendering a **slime mold**:
+hundreds of thousands of agents that deposit trails and steer along them, growing
+vein networks that keep rewiring. GPU-only, on two A/B `SubViewport` pairs that take
+turns (`_index`), stepped by hand with `UPDATE_ONCE` like PolyInk; tree order is draw
+order, so agents come before trails:
+- **Agents** — one pixel per agent, `AGENT_COLUMNS` (512) wide. HDR 2D targets are only
+  16-bit float, too coarse for a position, so it is stored split: R/G whole trail pixel,
+  A packed 5-bit sub-pixel fractions, B heading. Whole numbers are exact only up to 2048,
+  hence `MAX_PIXELS` (wide fields lower the effective `resolution`).
+- **Trail** — a `ColorRect` blurs and evaporates the previous map, then a
+  `MeshInstance2D` point cloud in the same viewport draws every agent additively. The
+  points carry no data (the shader looks agents up by `VERTEX_ID`), so the canvas item
+  needs an explicit custom rect or it is culled. RGB = one trail per species.
+
+The deposit is normalized so the average trail level is always 1: agent count,
+resolution and evaporation change the pattern, not the brightness. Pixel-based settings
+(`speed`, `sensor_distance`) are relative to a 720 px tall field. Attract influences are
+food (agents turn toward them, easing off at the centre so they stream through instead
+of piling up); repel influences are poison (agents flee, trails dissolve). The field is a
+torus. `restlessness` + `renewal` stop the network settling into a few thick loops —
+at low values a Ring start stays a ring. With `species` 1 the colormap maps density;
+with 2–3 each species takes one colormap colour. Changing `agents`, the size or
+`resolution` restarts the colony. Preset: **Slime Mold**.
+
+### PolyTunnel
+`MeshInstance3D` rendering an **infinite flythrough** that surrounds the viewer —
+everything else is an object you look at. `poly_tunnel.gdshader` raymarches it on a
+`ColorRect` in a `SubViewport` sized to the window × `sharpness` (the main GPU knob),
+and a full-screen quad (`poly_tunnel_display.gdshader`) draws the result just short of
+the far plane, so other objects float in front. Rays are built in view space: the view
+is always straight down the tunnel, the orbit camera moves only the other objects, and
+the node's own transform does nothing. **Not** `@tool`, since it would cover the editor
+viewport. Three `style`s: Neon Rings, Organic (gyroid), Fractal (Menger lattice).
+
+`_process` integrates `_travel` on the CPU so speed can change smoothly, wrapped at
+`PERIOD` (96, duplicated in the shader). **Everything that depends on Z in the shader
+must repeat over that distance** (whole multiples of `K`, cell sizes dividing 96) or a
+jump appears; `twist` is exempt because it is measured from the viewer. Influences are
+passed as view directions; the vertex stage marches to the wall each one points at
+(`v_spot`), where attract swells the wall, repel hollows it, and both light it in the
+influence's colour. Audio (`audio_reactor`, wired in `_register`): `beat_speed_amount`
+surges forward, `bass_glow_amount` swells the glow. Presets: **Neon Tunnel**, **Fractal
+Corridor**.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1069,6 +1142,8 @@ Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Cryst
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
+Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
+Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
 Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
@@ -1079,6 +1154,14 @@ influence. **Dye Pool** is the PolyFluid showcase: a magma-colored Gray-Scott
 reaction-diffusion field on a dark bloomed backdrop that you paint into with a hidden
 follow-mouse influence. **Ripple Pool** is the PolyRipple showcase: a lit metallic-blue
 wave height-field plane you trail a wake across with a hidden follow-mouse influence.
+**Ink Flow** is the PolyInk showcase: rainbow ink in a dark tank, dragged by a hidden
+follow-mouse influence and stirred automatically when idle. **Slime Mold** is the
+PolyPhysarum showcase: a glowing magma web growing out of a ring, fed by the cursor.
+**Neon Tunnel** and **Fractal Corridor** are the PolyTunnel showcases.
+Variations on those three types: **Sumi Ink** (black ink on light paper), **Ink
+Mandala** (ink + PostFX kaleidoscope), **Rival Colonies** (three slime species),
+**Frost Veins** (fine icy web, cursor is poison), **Bone Cathedral** (Organic tunnel),
+**Warp Swarm** (PolyBoids flying inside a tunnel) and **Beat Tunnel** (audio-reactive).
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
 influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
@@ -1122,7 +1205,7 @@ passes. **Comet Swarm** (PolyTrails) — 18 fiery ribbons with motion reactivity
 (PolyMetaballs) — warm translucent height-coloured blobs merging between a static
 lower influence and a follow-mouse upper one.
 
-Two audio-reactive showcases ship an `"audio"` block with `enabled: true` +
+Three audio-reactive showcases (the two below and **Beat Tunnel**) ship an `"audio"` block with `enabled: true` +
 `input_source: 0` (System / mic-input) so they start reacting on load — the only
 built-in presets that do (every other preset carries no `"audio"` block, so audio
 resets off). **Music Sphere** (system audio → PolyMesh) — a bright ICE-tinted poly
@@ -1287,6 +1370,35 @@ QuadMesh-UV dependence); the fragment stage reads the sim state texture's `V` ch
 conventions, maps it through `u_colormap` (else a `u_base_color`→white ramp), and
 outputs `ALBEDO = col * u_brightness` (>1 blooms). Opaque; no influence loop here
 (the interaction happens in the sim shader).
+
+### poly_ink_velocity / _pressure / _project / _dye .gdshader (canvas_item)
+PolyInk's four simulation passes, each on a `ColorRect` in its own `SubViewport` (see
+PolyInk for the order). All are `render_mode unshaded, blend_disabled` — the targets
+hold data, so alpha blending would corrupt them. Velocity is in field heights per
+second (resolution-independent); edges are closed walls (`repeat_disable`), not a torus.
+Brush arrays are fixed at 11 and must match `PolyInk.MAX_BRUSHES`.
+
+### poly_ink.gdshader (spatial)
+PolyInk's **display** shader (unshaded). Lays the dye (premultiplied linear RGB +
+coverage) over `u_base_color`, so it works on dark and light backgrounds. `u_show_b`
+picks the dye viewport written last; `u_relief` fakes a wet surface from the coverage
+slope. No colormap lookup — colour is baked into the dye.
+
+### poly_physarum_agents / _trail / _deposit .gdshader (canvas_item)
+PolyPhysarum's simulation passes. `_agents` (sense, turn, move) and `_trail` (blur,
+evaporate) are `blend_disabled` data passes on a `ColorRect`; `_deposit` is `blend_add`
+on a point mesh, placing each vertex from the agent texture. Random numbers are
+reseeded every step via `u_seed`.
+
+### poly_physarum.gdshader (spatial)
+PolyPhysarum's **display** shader (unshaded): trail level → `1 - exp(-v * gain)` →
+colormap (one species) or a sum of per-species colours, over `u_base_color`.
+
+### poly_tunnel.gdshader (canvas_item) / poly_tunnel_display.gdshader (spatial)
+PolyTunnel's raymarcher and its backdrop quad. `map()` returns the undisturbed wall
+distance plus `mark` (colour coordinate) and `lit` (glow); `reshape()` applies the
+influences on top. Glow also accumulates along the ray (`halo`). To add a style, add a
+branch in `map()` that keeps the centre line clear and repeats every `PERIOD`.
 
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,
