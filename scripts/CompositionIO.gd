@@ -203,6 +203,8 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_ripple()
 		"PolyArc":
 			obj = manager.spawn_arc()
+		"PolyInk":
+			obj = manager.spawn_ink()
 		"Influence":
 			obj = manager.spawn_influence()
 		_:

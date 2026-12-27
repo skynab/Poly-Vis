@@ -1740,6 +1740,66 @@ const PRESETS: Dictionary = {
 		}
 	},
 
+	# PolyInk showcase: rainbow ink in a dark tank. A hidden follow-mouse influence
+	# drags the fluid and trails colour; left alone, the idle brushes keep it moving.
+	# The field is rotated to face the default camera (yaw 0.6, pitch 0.5) so the ink
+	# appears exactly under the cursor.
+	"Ink Flow": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyInk",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 10.6,
+					"height": 6.0,
+					"flow_resolution": 192,
+					"ink_resolution": 768,
+					"pressure_passes": 20,
+					"time_scale": 1.0,
+					"swirl": 0.18,
+					"drag": 0.25,
+					"push": 1.0,
+					"ink_amount": 0.6,
+					"still_ink": 0.1,
+					"fade": 0.3,
+					"brush_size": 0.45,
+					"idle_stir": 0.6,
+					"ink_color": 0,
+					"colormap": {"preset": 9, "offsets": [], "colors": []},
+					"cycle_speed": 0.15,
+					"base_color": [0.02, 0.02, 0.05, 1.0],
+					"brightness": 1.2,
+					"contrast": 1.0,
+					"relief": 0.3
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [0.4, 0.8, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.02, 0.05, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and

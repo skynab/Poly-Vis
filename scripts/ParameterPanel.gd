@@ -27,6 +27,7 @@ const _ADD_TYPES := [
 	{ "label": "Fluid",       "method": "add_fluid" },
 	{ "label": "Ripple",      "method": "add_ripple" },
 	{ "label": "Arc",         "method": "add_arc" },
+	{ "label": "Ink",         "method": "add_ink" },
 	{ "label": "Influence",   "method": "add_influence" },
 ]
 

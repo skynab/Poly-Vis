@@ -54,13 +54,14 @@ Central object registry. All managed objects (`PolyMesh`, `PolyParticles`,
 Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
+`spawn_ink()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
 InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
-`add_voronoi()` / `add_lightfield()` / `add_influence(select_after=true)` wrap the
+`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -444,6 +445,33 @@ via quad-local **X/Z** (`to_local`, matching the display shader's `VERTEX.xz/siz
 driven serialization; the **Ripple Pool** preset pairs it with a hidden follow-mouse
 influence + an ICE colormap over a dark bloomed room (drag to trail a wake), viewed at
 the default 3/4 angle so the waves read across the plane.
+
+### PolyInk
+`MeshInstance3D` (a flat `QuadMesh`, `width` × `height`) rendering **flowing coloured
+ink** — a real 2D incompressible fluid, where PolyFluid's patterns grow but never flow.
+One step is a chain of `SubViewport`s built by `_build_chain()`; sibling viewports draw
+in tree order, so **the order they are added is the algorithm**: `Velocity` (advect +
+drag + swirl + brush forces) → `Pressure0..N` (link 0 measures divergence and
+warm-starts from last step's pressure; each later link folds two Jacobi iterations into
+one pass) → `Project` (subtract the pressure gradient, store curl for the swirl force)
+→ `Dye0`/`Dye1`, which take turns (one per step) so the ink is resampled only once per
+step. All targets are `use_hdr_2d` (values go negative) with `transparent_bg` (keeps
+alpha, which holds ink coverage) and are stepped by hand with `UPDATE_ONCE`, so nothing
+simulates while the node is hidden. `_step(real_dt)` runs at most ~60 times a second
+with the real elapsed time (capped at `MAX_STEP`), so speed is frame-rate independent.
+
+**Brushes:** `set_influences()` only stores positions (`_to_field()`: node-local XY →
+"height space", x 0..aspect, y 0..1); `_push_brushes()` turns each influence's movement
+since the last step into a stroke. Attract drags the fluid and lays down ink; repel
+blows outward and washes ink away. After `IDLE_DELAY` seconds without movement,
+`idle_stir` fades in 3 automatic brushes, hence `MAX_BRUSHES` = 8 + 3 = 11 (the array
+size in the velocity and dye shaders). `ink_color` picks Colormap Cycle (each brush
+sweeps the colormap over time) or the influence's own colour. The dye stores its colour,
+so changing the colormap affects new ink only. Tuning: `swirl` above ~0.3 makes stroke
+edges ragged; `pressure_passes` are cheap; lower `ink_resolution` first for speed.
+Changing the aspect ratio or resolutions resizes the grids and clears the ink. The
+**Ink Flow** preset rotates the quad to face the default camera so ink lands under the
+cursor.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1069,7 +1097,7 @@ Rain, Petal Storm, Draped Silk, Sculpted Drape, Glacier Drape, Dune Drape, Cryst
 Lattice, Lava Flow, Aurora, Void Sphere, Ribbon Chase, Merging Blobs, Murmuration,
 Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
-Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Ink Flow, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1079,6 +1107,8 @@ influence. **Dye Pool** is the PolyFluid showcase: a magma-colored Gray-Scott
 reaction-diffusion field on a dark bloomed backdrop that you paint into with a hidden
 follow-mouse influence. **Ripple Pool** is the PolyRipple showcase: a lit metallic-blue
 wave height-field plane you trail a wake across with a hidden follow-mouse influence.
+**Ink Flow** is the PolyInk showcase: rainbow ink in a dark tank, dragged by a hidden
+follow-mouse influence and stirred automatically when idle.
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
 influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
@@ -1287,6 +1317,19 @@ QuadMesh-UV dependence); the fragment stage reads the sim state texture's `V` ch
 conventions, maps it through `u_colormap` (else a `u_base_color`→white ramp), and
 outputs `ALBEDO = col * u_brightness` (>1 blooms). Opaque; no influence loop here
 (the interaction happens in the sim shader).
+
+### poly_ink_velocity / _pressure / _project / _dye .gdshader (canvas_item)
+PolyInk's four simulation passes, each on a `ColorRect` in its own `SubViewport` (see
+PolyInk for the order). All are `render_mode unshaded, blend_disabled` — the targets
+hold data, so alpha blending would corrupt them. Velocity is in field heights per
+second (resolution-independent); edges are closed walls (`repeat_disable`), not a torus.
+Brush arrays are fixed at 11 and must match `PolyInk.MAX_BRUSHES`.
+
+### poly_ink.gdshader (spatial)
+PolyInk's **display** shader (unshaded). Lays the dye (premultiplied linear RGB +
+coverage) over `u_base_color`, so it works on dark and light backgrounds. `u_show_b`
+picks the dye viewport written last; `u_relief` fakes a wet surface from the coverage
+slope. No colormap lookup — colour is baked into the dye.
 
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,
