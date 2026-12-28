@@ -2365,6 +2365,197 @@ const PRESETS: Dictionary = {
 
 	# --- end variations ---
 
+	# --- Black hole ---
+	# PolyBlackHole showcase: a hole with a fiery disc adrift among stars. The stars are
+	# particles, so they are bent too. It glides after the cursor.
+	"Black Hole": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyParticles",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"count": 9000,
+					"particle_lifetime": 60.0,
+					"emitter_shape": 2,
+					"emitter_extents": [22.0, 14.0, 22.0],
+					"particle_shape": 0,
+					"particle_size": 0.035,
+					"initial_speed": 0.0,
+					"gravity": [0.0, 0.0, 0.0],
+					"turbulence": 0.0,
+					"palette_enable_1": true,
+					"palette_color_1": [1.0, 1.0, 1.0, 1.0],
+					"palette_enable_2": true,
+					"palette_color_2": [0.65, 0.78, 1.0, 1.0],
+					"palette_enable_3": true,
+					"palette_color_3": [1.0, 0.8, 0.6, 1.0],
+					"particle_brightness": 1.8
+				}
+			},
+			{
+				"type": "PolyBlackHole",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"hole_size": 0.5,
+					"disc_tilt": -20.0,
+					"disc_roll": -8.0,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.45, 0.8, 1.0], "colors": [[0.25, 0.03, 0.01, 1.0], [0.95, 0.32, 0.05, 1.0], [1.0, 0.72, 0.35, 1.0], [1.0, 0.95, 0.85, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.0,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.8, 0.5, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.004, 0.005, 0.012, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.35
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# PolyBlackHole swallowing a PolyTunnel: the neon rings wrap around the hole.
+	"Event Horizon": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 0,
+					"curve": 0.8,
+					"twist": 0.1,
+					"view_distance": 26.0,
+					"quality": 56,
+					"sharpness": 0.5,
+					"speed": 2.0,
+					"spin": 5.0,
+					"influence_response": 0.0,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.5, 1.0], "colors": [[0.02, 0.1, 0.35, 1.0], [0.0, 0.5, 0.9, 1.0], [0.45, 0.2, 0.95, 1.0]]},
+					"color_speed": 0.05,
+					"glow": 0.8,
+					"brightness": 0.9
+				}
+			},
+			{
+				"type": "PolyBlackHole",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"hole_size": 0.42,
+					"lens_reach": 8.0,
+					"disc_outer": 5.0,
+					"disc_tilt": -14.0,
+					"disc_roll": 18.0,
+					"backdrop_distance": 10.0,
+					"colormap": {"preset": 7, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.0,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.8, 0.5, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# PolyBlackHole without its disc: a clean lens over a living slime mold web, which
+	# makes the bending itself the show.
+	"Gravity Lens": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyPhysarum",
+				"position": [0.0, 0.0, 0.0],
+				"rotation": [-28.648, 34.377, 0.0],
+				"params": {
+					"width": 17.0,
+					"height": 9.4,
+					"resolution": 720,
+					"agents": 250,
+					"start_shape": 2,
+					"species": 1,
+					"sensor_distance": 12.0,
+					"sensor_angle": 45.0,
+					"restlessness": 0.8,
+					"renewal": 0.4,
+					"evaporation": 3.0,
+					"influence_response": 0.5,
+					"gain": 0.35,
+					"brightness": 1.1,
+					"colormap": {"preset": 4, "offsets": [], "colors": []},
+					"base_color": [0.0, 0.02, 0.03, 1.0]
+				}
+			},
+			{
+				"type": "PolyBlackHole",
+				"position": [0.99, 0.96, 1.45],
+				"params": {
+					"hole_size": 0.32,
+					"lens_reach": 8.0,
+					"disc_density": 0.0,
+					"backdrop_distance": 4.0,
+					"ring_glow": 1.0,
+					"colormap": {"preset": 4, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.99, 0.96, 1.45],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.0,
+					"strength": 3.0,
+					"influence_color": [1.0, 0.8, 0.5, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.0, 0.02, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 6.0
+		}
+	},
+
+	# --- end black hole ---
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and

@@ -55,13 +55,15 @@ Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
 `spawn_ink()`, `spawn_physarum()`, `spawn_tunnel()`,
+`spawn_black_hole()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
 InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
-`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_tunnel()` / `add_influence(select_after=true)` wrap the
+`add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_tunnel()` /
+`add_black_hole()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -517,6 +519,28 @@ passed as view directions; the vertex stage marches to the wall each one points 
 influence's colour. Audio (`audio_reactor`, wired in `_register`): `beat_speed_amount`
 surges forward, `bass_glow_amount` swells the glow. Presets: **Neon Tunnel**, **Fractal
 Corridor**.
+
+### PolyBlackHole
+`MeshInstance3D` (a sphere) that **bends the scene behind it** and draws a glowing gas
+disc. `poly_black_hole.gdshader` steps each pixel's light ray through the hole's gravity:
+it falls in (black), crosses the disc, or leaves in a new direction, which is looked up in
+the already rendered scene (`hint_screen_texture`). Consequences:
+- **Opaque visuals bend** (meshes, particles, boids, ink, slime, tunnels, skies).
+  Transparent ones (trails, plexus, arc) draw later and do not; `_core`, an invisible
+  depth-only sphere, still hides them when they pass behind the dark centre.
+- **PostFX hides the hole** (see Known limitations).
+- Two holes whose lenses overlap cut into each other; lower `lens_reach` or space them out.
+- Depth is tested by hand in the shader so objects in front are neither bent nor covered.
+
+`backdrop_distance` is the assumed distance to whatever is behind the hole (the ray has to
+land somewhere): keep it near the real distance for flat fields, larger for skies/tunnels.
+Bending fades to zero at `lens_reach`, which hides the seam and is the main GPU knob;
+`disc_density` 0 leaves a bare lens. With `follow_influence` (on by default) the hole
+glides to the first attract influence by moving `_center`, never the node, so the resting
+position still saves. Other influences act on the disc: attract heats it in their colour,
+repel blows a gap. `beat_flare_amount` uses the `audio_reactor` wired in `_register`. All
+uniforms are pushed every frame by `_push()`, so there are no setters. Not `@tool`.
+Presets: **Black Hole**, **Event Horizon**, **Gravity Lens**.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1144,7 +1168,7 @@ Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
 Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
 Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
-Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Black Hole, Event Horizon, Gravity Lens, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1162,6 +1186,8 @@ Variations on those three types: **Sumi Ink** (black ink on light paper), **Ink
 Mandala** (ink + PostFX kaleidoscope), **Rival Colonies** (three slime species),
 **Frost Veins** (fine icy web, cursor is poison), **Bone Cathedral** (Organic tunnel),
 **Warp Swarm** (PolyBoids flying inside a tunnel) and **Beat Tunnel** (audio-reactive).
+PolyBlackHole showcases: **Black Hole** (fiery disc among stars made of PolyParticles),
+**Event Horizon** (in a neon tunnel) and **Gravity Lens** (no disc, over slime mold).
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
 influences (two static + one follow-mouse) over a near-black bloomed room.
 **Cinematic** ships `"postfx"` + `"hud"` blocks (depth of field / grain / grade /
@@ -1400,6 +1426,13 @@ distance plus `mark` (colour coordinate) and `lit` (glow); `reshape()` applies t
 influences on top. Glow also accumulates along the ray (`halo`). To add a style, add a
 branch in `map()` that keeps the centre line clear and repeats every `PERIOD`.
 
+### poly_black_hole.gdshader / poly_black_hole_core.gdshader (spatial)
+PolyBlackHole's lens and its depth-only centre. The march works in horizon radii, in the
+disc's own space (`u_to_disc`; the disc lies in XZ). The disc swirl crossfades two copies
+restarted every `CYCLE` seconds, since the faster inner gas would otherwise wind up
+forever; `u_disc_time` wraps at `CYCLE * 16` = `PolyBlackHole.SWIRL_PERIOD`. With
+`u_bend` 0 the lens must reproduce the scene exactly — a handy check after edits.
+
 ### poly_metaballs.gdshader (spatial)
 PolyMetaballs' raymarched SDF shader — `render_mode cull_front, diffuse_burley,
 specular_schlick_ggx, depth_draw_opaque`. Rendered on a proxy box (back faces),
@@ -1619,6 +1652,9 @@ for rigid-body tracking) to a streamed asset/bone, run.
 
 ## Known limitations / future work
 
+- **PostFX erases transparent objects** (trails, plexus, arc, black hole): its quad draws
+  last and repaints the screen from the opaque-only copy. They do not composite on top of
+  it, despite what the PostFX notes above say.
 - Undo/redo covers parameter sliders, booleans, enums, colors, and object
   add/remove (deleting an object then undo restores its full params + transform
   from a CompositionIO snapshot). Duplication is not undoable (it routes through

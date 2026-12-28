@@ -209,6 +209,8 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_physarum()
 		"PolyTunnel":
 			obj = manager.spawn_tunnel()
+		"PolyBlackHole":
+			obj = manager.spawn_black_hole()
 		"Influence":
 			obj = manager.spawn_influence()
 		_:
