@@ -10,6 +10,8 @@ extends Node
 ##   Tab                    cycle object selection
 ##   H                      hide / show parameter panel
 ##   R                      start / stop recording (UI hidden while recording)
+##   P                      start / stop the show
+##   N / Shift+N            next / previous preset while a show runs
 ##   F11                    fullscreen clean view (hide all options)
 ##   Space                  toggle animate on selected PolyMesh
 ##   F                      focus camera on selected object
@@ -20,13 +22,15 @@ var _manager: VisualizationManager
 var _camera: Node
 var _panel: ParameterPanel
 var _undo: UndoHistory
+var _show: ShowPlayer
 
 func setup(manager: VisualizationManager, camera: Node,
-		panel: ParameterPanel, undo: UndoHistory) -> void:
+		panel: ParameterPanel, undo: UndoHistory, show: ShowPlayer) -> void:
 	_manager = manager
 	_camera = camera
 	_panel = panel
 	_undo = undo
+	_show = show
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey:
@@ -59,6 +63,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_panel.visible = not _panel.visible
 		KEY_R:
 			_panel.toggle_recording()
+		KEY_P:
+			_show.toggle()
+		KEY_N:
+			if e.shift_pressed:
+				_show.previous()
+			else:
+				_show.next()
 		KEY_F11:
 			_panel.toggle_fullscreen()
 		KEY_SPACE:

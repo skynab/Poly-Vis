@@ -66,10 +66,13 @@ func _ensure_material() -> void:
 	if colormap == null:
 		set_colormap(GradientColormap.create(GradientColormap.Preset.MAGMA))
 
+## Set while many parameters change at once (CompositionIO), so the geometry is built once.
+var defer_rebuild := false
+
 ## (Re)build the MultiMesh: one quad per cell, laid out centred on the origin in
 ## the XY plane, with a per-cell random shimmer phase in custom-data.x.
 func rebuild() -> void:
-	if not is_inside_tree():
+	if defer_rebuild or not is_inside_tree():
 		return
 	_ensure_material()
 	var cols := maxi(grid_width, 1)

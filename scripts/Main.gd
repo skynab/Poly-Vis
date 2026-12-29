@@ -24,10 +24,13 @@ var postfx: PostFX
 var render_scale: RenderScale
 var skel_bind: SkeletonAutoBind
 var two_hand: TwoHandControl
+var show_player: ShowPlayer
 var _fps_label: Label
 ## Active preset/composition transition tween (see apply_composition). Kept so a
 ## new load can cancel a still-running glide instead of fighting it.
 var _transition_tween: Tween
+## Audio reactivity was switched on by the preset on screen, not by the user.
+var _audio_from_preset := false
 
 func _ready() -> void:
 	# Capture manager — hides the UI layer during still screenshots.
@@ -107,9 +110,16 @@ func _ready() -> void:
 	two_hand = TwoHandControl.new()
 	two_hand.setup(manager, scene_env)
 
-	panel.setup(manager, camera, capture, undo, scene_env, hud_logo, gizmo, wall, audio, influence, self, postfx, render_scale, skel_bind, two_hand)
+	# Show mode — plays through chosen presets. After HudLogo, so that its crossfade
+	# covers the logo too.
+	show_player = ShowPlayer.new()
+	show_player.name = "ShowPlayer"
+	add_child(show_player)
+	show_player.setup(self, audio, influence)
+
+	panel.setup(manager, camera, capture, undo, scene_env, hud_logo, gizmo, wall, audio, influence, self, postfx, render_scale, skel_bind, two_hand, show_player)
 	influence.setup(manager, camera, wall)
-	input_mgr.setup(manager, camera, panel, undo)
+	input_mgr.setup(manager, camera, panel, undo, show_player)
 
 func _process(delta: float) -> void:
 	_fps_label.text = "FPS  %d" % Engine.get_frames_per_second()
@@ -137,7 +147,12 @@ func _process(delta: float) -> void:
 ##   - lock_background is respected: the background is neither captured nor
 ##     tweened while locked (apply already leaves it untouched).
 ##   - At duration 0 this is a plain instant apply — the original behavior.
+##
+## Loading something by hand also ends a running show.
 func apply_composition(data: Dictionary) -> void:
+	show_player.stop()
+	_audio_from_preset = data.has("audio")
+	_stop_transition()
 	var dur: float = scene_env.transition_duration
 	if dur <= 0.0:
 		CompositionIO.apply(data, manager, camera, scene_env, hud_logo, gizmo, wall, audio, influence, postfx, skel_bind, two_hand)
@@ -145,6 +160,27 @@ func apply_composition(data: Dictionary) -> void:
 	var snap := _capture_transition_state()
 	CompositionIO.apply(data, manager, camera, scene_env, hud_logo, gizmo, wall, audio, influence, postfx, skel_bind, two_hand)
 	_run_transition(snap, dur)
+
+## Load a preset for show mode: at once (ShowPlayer covers the change) and seen from the
+## default angle. The logo, wall, selection ring and tracking settings stay as they are,
+## which a normal load would reset, and so does audio reactivity if the user turned it on.
+func apply_show_preset(preset: Dictionary) -> void:
+	_stop_transition()
+	var data := preset.duplicate()
+	# These are reset and restored rather than skipped: they hold on to influences that
+	# are about to be freed.
+	data["auto_bind"] = CompositionIO._schema_to_dict(influence)
+	data["skeleton_bind"] = CompositionIO._schema_to_dict(skel_bind)
+	data["two_hand"] = CompositionIO._schema_to_dict(two_hand)
+	var keep_audio := audio.enabled and not _audio_from_preset
+	_audio_from_preset = not keep_audio and data.has("audio")
+	camera.reset_view()
+	CompositionIO.apply(data, manager, camera, scene_env, null, null, null,
+			null if keep_audio else audio, influence, postfx, skel_bind, two_hand)
+
+func _stop_transition() -> void:
+	if _transition_tween and _transition_tween.is_valid():
+		_transition_tween.kill()
 
 ## Snapshot the interpolatable state (camera framing, background, and each
 ## object's float/color/vector params) *before* apply swaps everything out, so
@@ -187,8 +223,6 @@ func _is_tweenable_type(t: String) -> bool:
 ## current (post-apply) value over `dur` seconds, on a single parallel tween
 ## owned by Main.
 func _run_transition(snap: Dictionary, dur: float) -> void:
-	if _transition_tween and _transition_tween.is_valid():
-		_transition_tween.kill()
 	var tw := create_tween()  # bound to Main → processes for as long as we live
 	_transition_tween = tw
 	tw.set_parallel(true)

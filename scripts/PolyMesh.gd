@@ -116,11 +116,14 @@ func _process(_delta: float) -> void:
 		_build_lattice()  # restore the static lattice once when animation stops
 		_lattice_animating = false
 
+## Set while many parameters change at once (CompositionIO), so the geometry is built once.
+var defer_rebuild := false
+
 # ---------------------------------------------------------------------------
 # Build pipeline
 # ---------------------------------------------------------------------------
 func rebuild() -> void:
-	if not is_inside_tree():
+	if defer_rebuild or not is_inside_tree():
 		return
 	_effective_subdivisions = subdivisions
 	_lod_level = -1  # force re-check next frame

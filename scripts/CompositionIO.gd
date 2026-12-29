@@ -227,7 +227,14 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 	var r = data.get("rotation", null)  # Euler degrees; absent on older comps
 	if r != null:
 		obj.rotation_degrees = Vector3(r[0], r[1], r[2])
+	# Every geometry setter rebuilds the mesh; do that once, at the end.
+	var deferred := "defer_rebuild" in obj
+	if deferred:
+		obj.set("defer_rebuild", true)
 	_apply_params(obj, data.get("params", {}))
+	if deferred:
+		obj.set("defer_rebuild", false)
+		obj.call("rebuild")
 	return obj
 
 static func _apply_params(obj: Node3D, params: Dictionary) -> void:

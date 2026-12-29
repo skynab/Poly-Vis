@@ -4,9 +4,15 @@ extends PopupPanel
 ##
 ## It stays open after a pick so that presets can be tried one after another; Esc or a click
 ## outside closes it. A preset missing from GROUPS is listed under "More", never hidden.
+##
+## With `multi` set before it enters the tree, it is a checklist instead (used to choose the
+## presets of a show): clicks tick presets, headings tick whole groups.
 class_name PresetBrowser
 
 signal picked(preset_name: String)
+signal selection_changed(names: Array)
+
+var multi := false
 
 const COLUMNS := 4
 const SIZE := Vector2i(680, 960)
@@ -17,6 +23,7 @@ var _scroll: ScrollContainer
 var _sections: Array[Dictionary] = []   # {title, head, grid}
 var _buttons := {}                      # preset name -> Button
 var _choice := ButtonGroup.new()
+var _count: Label
 
 func _ready() -> void:
 	var back := StyleBoxFlat.new()   # nearly solid, to stay readable over bright scenes
@@ -28,11 +35,13 @@ func _ready() -> void:
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	_search = LineEdit.new()
-	_search.placeholder_text = "Search presets…  (Enter loads the first match)"
+	_search.placeholder_text = "Search presets…  (Enter %s the first match)" % ("ticks" if multi else "loads")
 	_search.clear_button_enabled = true
 	_search.text_changed.connect(_filter)
 	_search.text_submitted.connect(func(_t: String): _pick_first())
 	box.add_child(_search)
+	if multi:
+		_add_tools(box)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -70,7 +79,14 @@ static func grouped() -> Array:
 	return out
 
 func _add_section(list: Control, title: String, names: Array) -> void:
-	var head := Label.new()
+	var head: Control
+	if multi:
+		head = Button.new()
+		head.flat = true
+		head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		head.tooltip_text = "Tick or untick this group"
+	else:
+		head = Label.new()
 	head.text = "%s  (%d)" % [title, names.size()]
 	head.modulate = Color(1, 1, 1, 0.6)
 	list.add_child(head)
@@ -81,14 +97,61 @@ func _add_section(list: Control, title: String, names: Array) -> void:
 		var b := Button.new()
 		b.text = preset
 		b.toggle_mode = true
-		b.button_group = _choice
 		b.clip_text = true
 		b.custom_minimum_size.x = 100
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(func(): picked.emit(preset))
+		if multi:
+			b.toggled.connect(func(_on: bool): _ticks_changed())
+		else:
+			b.button_group = _choice
+			b.pressed.connect(func(): picked.emit(preset))
 		grid.add_child(b)
 		_buttons[preset] = b
+	if multi:
+		head.pressed.connect(func():
+			var shown := grid.get_children().filter(func(b): return b.visible)
+			_tick(shown, not shown.all(func(b): return b.button_pressed)))
 	_sections.append({"title": title, "head": head, "grid": grid})
+
+# --- checklist --------------------------------------------------------------
+func _add_tools(box: Control) -> void:
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	for on in [true, false]:
+		var b := Button.new()
+		b.text = "Tick All" if on else "Untick All"
+		b.tooltip_text = "Only affects the presets the search shows"
+		b.pressed.connect(func(): _tick(_buttons.values().filter(func(p): return p.visible), on))
+		row.add_child(b)
+	_count = Label.new()
+	row.add_child(_count)
+
+func set_selection(names: Array) -> void:
+	for preset in _buttons:
+		_buttons[preset].set_pressed_no_signal(names.has(preset))
+	_show_ticks()
+
+func _tick(buttons: Array, on: bool) -> void:
+	for b in buttons:
+		b.set_pressed_no_signal(on)
+	_ticks_changed()
+
+func _ticks_changed() -> void:
+	_show_ticks()
+	selection_changed.emit(_buttons.keys().filter(func(n): return _buttons[n].button_pressed))
+
+func _show_ticks() -> void:
+	var total := 0
+	for s in _sections:
+		var ticked := 0
+		for b in s.grid.get_children():
+			b.modulate.a = 1.0 if b.button_pressed else 0.7
+			ticked += int(b.button_pressed)
+		s.head.text = "%s  (%d of %d)" % [s.title, ticked, s.grid.get_child_count()]
+		total += ticked
+	for preset in _buttons:
+		_buttons[preset].text = ("✓ " if _buttons[preset].button_pressed else "") + preset
+	_count.text = "  %d of %d ticked" % [total, _buttons.size()]
 
 ## Open beside `panel` (the docked ParameterPanel) with the search box ready for typing.
 func open_beside(panel: Control) -> void:
@@ -127,6 +190,7 @@ func _pick_first() -> void:
 	for s in _sections:
 		for b in s.grid.get_children():
 			if b.visible:
-				b.button_pressed = true
-				picked.emit(b.text)
+				b.button_pressed = not multi or not b.button_pressed
+				if not multi:
+					picked.emit(b.text)
 				return

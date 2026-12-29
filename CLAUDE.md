@@ -36,6 +36,7 @@ Main [Node3D]                  Main.gd — root coordinator
 ├── InputManager               Added at runtime — keyboard shortcuts
 ├── PostFX [CanvasLayer]       Added at runtime — full-screen post pass (layer 0, in captures)
 ├── HudLogo [CanvasLayer]      Added at runtime — logo overlay (layer 0, in captures)
+├── ShowPlayer [CanvasLayer]   Added at runtime — show mode + its fades (in captures)
 │
 └── UI [CanvasLayer]           layer 1 — hidden during capture
     ├── ParameterPanel         Right-docked control panel (384 px)
@@ -906,6 +907,25 @@ and shadowing it is a parse error.
 after a pick so presets can be tried in a row; Esc or a click outside closes it. Presets
 missing from `GROUPS` appear under "More". Emits `picked(preset_name)`.
 
+With `multi = true` it is a checklist instead (tick presets, whole groups, or everything the
+search shows) and emits `selection_changed(names)`; the Show tab uses it.
+
+### ShowPlayer
+Show mode: plays the `picked` presets in browser order or shuffled, changing after `hold_time`
+and optionally waiting for a beat (`on_beat`, gives up after 4 s) or reacting to a clap
+(`clap_advances`). Controls are in the panel's **Show** tab; P starts/stops, N / Shift+N skip.
+`transition` is Instant, Crossfade (a still of the old picture fades out over the new scene) or
+Fade Through Color. The cover is on layer 0 for crossfades (above the logo, which is part of the
+still) and layer -1 for colour fades (below the logo). It stays shut for `SETTLE_FRAMES` after
+loading, to hide the hitch.
+
+Loading goes through `Main.apply_show_preset()`, which differs from a normal load: no glide, the
+camera angle is reset, and the logo, wall, selection ring, auto-bind, two-hand and (if the user
+turned it on) audio settings survive. `Main.apply_composition()` ends a running show. Settings
+and picks are machine preferences in `user://settings.cfg` (`[show]`), **not** in CompositionIO;
+picking everything is stored as no list, so presets added later join in. Tests should set
+`settings_path` right after creating Main.
+
 ### CompositionIO
 Stateless serializer. `serialize(manager, camera, scene=null, hud=null,
 gizmo=null, wall=null, audio=null, influence_ctrl=null, postfx=null,
@@ -1754,6 +1774,9 @@ for rigid-body tracking) to a streamed asset/bone, run.
 
 ## Performance notes
 
+- **Loading rebuilds each mesh once**: `CompositionIO.create_object` sets `defer_rebuild` while it
+  applies parameters. A new type whose setters call an expensive `rebuild()` should have that
+  variable and check it there.
 - **PolyMesh rebuild cost** scales as O(4^subdivisions). subdivision 4 = 1280
   triangles (fast); subdivision 6 = 20 480 (slow, avoid at runtime).
 - **LOD** reduces the rebuild cost for distant objects. Enable with

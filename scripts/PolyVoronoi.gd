@@ -71,11 +71,14 @@ func _ready() -> void:
 	_ensure_material()
 	rebuild()
 
+## Set while many parameters change at once (CompositionIO), so the geometry is built once.
+var defer_rebuild := false
+
 # ---------------------------------------------------------------------------
 # Build pipeline
 # ---------------------------------------------------------------------------
 func rebuild() -> void:
-	if not is_inside_tree():
+	if defer_rebuild or not is_inside_tree():
 		return
 	_ensure_material()
 	_generate_icosphere()

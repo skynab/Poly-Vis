@@ -69,6 +69,7 @@ var _two_hand: Object  # TwoHandControl — hand-distance parameter driver, rend
 var _postfx: Object  # PostFX — full-screen post-processing, rendered after two-hand control
 var _perf: Object   # RenderScale — 3D render-scale / performance, rendered after postfx
 var _main: Node     # Main — routes preset/composition loads through its animated transition
+var _show: ShowPlayer  # show mode, rendered in the Show tab
 var _capture: CaptureManager
 var _undo: UndoHistory
 var _obj_selector: OptionButton
@@ -76,6 +77,8 @@ var _object_host: VBoxContainer
 var _status_label: Label
 var _rec_button: Button
 var _presets: PresetBrowser
+var _show_picker: PresetBrowser
+var _show_button: Button
 var _save_dlg: FileDialog
 var _load_dlg: FileDialog
 var _built := false
@@ -91,7 +94,7 @@ func setup(manager: VisualizationManager, camera: Node,
 		scene: Object = null, hud: Object = null, gizmo: Object = null,
 		wall: Object = null, audio: Object = null, influence_ctrl: Object = null,
 		main: Node = null, postfx: Object = null, perf: Object = null,
-		skel_bind: Object = null, two_hand: Object = null) -> void:
+		skel_bind: Object = null, two_hand: Object = null, show: ShowPlayer = null) -> void:
 	_manager = manager
 	_camera = camera
 	_scene = scene
@@ -102,6 +105,7 @@ func setup(manager: VisualizationManager, camera: Node,
 	_influence_ctrl = influence_ctrl
 	_skel_bind = skel_bind
 	_two_hand = two_hand
+	_show = show
 	_postfx = postfx
 	_perf = perf
 	_main = main
@@ -239,7 +243,7 @@ func _build_base() -> void:
 
 	# Shortcut reminder
 	var hint := Label.new()
-	hint.text = "Tab cycle · H panel · F11 fullscreen · Del remove · F focus · Space anim · R record"
+	hint.text = "Tab cycle · H panel · F11 fullscreen · Del remove · F focus · Space anim · R record · P show · N next"
 	hint.add_theme_font_size_override("font_size", 9)
 	hint.modulate = Color(1, 1, 1, 0.45)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -288,6 +292,9 @@ func _build_base() -> void:
 	# --- Selection tab: just the selected object's controls (show_object fills it) ---
 	_object_host = _make_scroll_tab(tabs, "Selection")
 
+	if _show:
+		_build_show_tab(_make_scroll_tab(tabs, "Show"))
+
 	# --- Capture tab: Screen Capture + Record settings (CaptureManager schema),
 	# plus the LED Wall window/resolution actions duplicated here since they frame
 	# what a capture will contain (they call the same WallConfig methods). ---
@@ -302,6 +309,37 @@ func _build_base() -> void:
 			_add_action(win, _wall, {"name": "fit_to_monitor",
 				"label": "Fit to Current Monitor",
 				"hint": "Fullscreen the render to fill the monitor the window is on"})
+
+## Show tab: transport buttons and the preset checklist, then ShowPlayer's settings.
+func _build_show_tab(content: VBoxContainer) -> void:
+	var body := _add_section(content, "Show")
+	var bar := HBoxContainer.new()
+	body.add_child(bar)
+	_btn(bar, "◀ Prev", "Previous preset  [Shift+N]", func(): _show.previous())
+	_show_button = Button.new()
+	_show_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_show_button.tooltip_text = "Play through the chosen presets. This replaces what is on screen  [P]"
+	_show_button.pressed.connect(_show.toggle)
+	bar.add_child(_show_button)
+	_btn(bar, "Next ▶", "Next preset  [N]", func(): _show.next())
+	_add_status(body, _show, {"name": "play_status", "label": "Now", "interval": 0.25})
+	_show_picker = PresetBrowser.new()
+	_show_picker.multi = true
+	add_child(_show_picker)
+	_show_picker.selection_changed.connect(_show.set_picked)
+	_btn(body, "Choose Presets…", "Tick the presets that take part in the show", func():
+		_show_picker.set_selection(_show.picked)
+		_show_picker.open_beside(self))
+	_add_status(body, _show, {"name": "picked_status", "label": "Chosen", "interval": 0.25})
+	_populate(content, _show, _show.get_param_schema())
+	_show.changed.connect(_on_show_changed)
+	_on_show_changed()
+
+func _on_show_changed() -> void:
+	_show_button.text = "■ Stop" if _show.playing else "▶ Start"
+	_show_button.disabled = _show.picked.is_empty()
+	if _show.playing:
+		_presets.clear_current()
 
 ## Build a scrollable tab page in `tabs` titled `title`, returning its content
 ## VBox to populate. The TabContainer uses the page node's name as the tab label.
