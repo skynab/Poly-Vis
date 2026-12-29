@@ -2718,6 +2718,177 @@ const PRESETS: Dictionary = {
 
 	# --- end body of light ---
 
+	# --- Light painting ---
+	# PolyLightPaint showcase: hands and feet paint neon strokes in the air around a dim
+	# PolyBody dancer. Both follow OptiTrack skeleton 1, or the demo dancer.
+	"Light Painting": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBody",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"count": 12000,
+					"brightness": 0.45,
+					"rim_light": 0.9,
+					"spark_amount": 0.0,
+					"dissolve_amount": 0.0,
+					"influence_response": 0.0,
+					"colormap": {"preset": 8, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "PolyLightPaint",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"hang_time": 9.0,
+					"brush_width": 0.045,
+					"hot_core": 0.25,
+					"brightness": 1.3,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.33, 0.66, 1.0], "colors": [[1.0, 0.12, 0.35, 1.0], [1.0, 0.5, 0.08, 1.0], [0.1, 0.75, 1.0, 1.0], [0.45, 0.2, 1.0, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.008, 0.008, 0.014, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.4
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyLightPaint alone: wide, soft strokes from the hands that change colour, waver and
+	# rise like smoke.
+	"Smoke Signals": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyLightPaint",
+				"position": [0.528, -3.2, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"brush_bones": "LHand, RHand",
+					"brush_width": 0.13,
+					"speed_width": 0.4,
+					"steadiness": 0.4,
+					"hang_time": 12.0,
+					"drift": 0.8,
+					"rise": 0.015,
+					"color_mode": 1,
+					"color_speed": 0.06,
+					"softness": 1.0,
+					"hot_core": 0.0,
+					"opacity": 0.7,
+					"brightness": 1.0,
+					"colormap": {"preset": 9, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 1.2,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.025, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyLightPaint as ink: crisp calligraphy strokes on paper, red where the brush is fast.
+	"Brush Dance": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyLightPaint",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"brush_width": 0.11,
+					"speed_width": 0.85,
+					"flat_nib": 0.8,
+					"steadiness": 0.3,
+					"hang_time": 7.0,
+					"drift": 0.03,
+					"color_mode": 2,
+					"softness": 0.0,
+					"hot_core": 0.0,
+					"additive": 0.0,
+					"brightness": 1.0,
+					"opacity": 0.95,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.7, 1.0], "colors": [[0.03, 0.03, 0.05, 1.0], [0.08, 0.09, 0.2, 1.0], [0.7, 0.08, 0.06, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.93, 0.9, 0.83, 1.0],
+			"bloom_enabled": false,
+			"bloom_intensity": 0.0
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# --- end light painting ---
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and

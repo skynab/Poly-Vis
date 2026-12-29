@@ -32,6 +32,7 @@ const _ADD_TYPES := [
 	{ "label": "Tunnel",      "method": "add_tunnel" },
 	{ "label": "Black Hole",  "method": "add_black_hole" },
 	{ "label": "Body of Light", "method": "add_body" },
+	{ "label": "Light Painting", "method": "add_light_paint" },
 	{ "label": "Influence",   "method": "add_influence" },
 ]
 

@@ -34,6 +34,16 @@ const BONES := {
 	"RToe": ["RFoot", Vector3(0.0, -0.06, 0.14)],
 }
 
+static var _time := 0.0
+static var _frame := -1
+
+## Dance time shared by every visual: moves on once per frame, whoever asks first.
+static func clock(delta: float) -> float:
+	if Engine.get_process_frames() != _frame:
+		_frame = Engine.get_process_frames()
+		_time = fposmod(_time + delta, LOOP)
+	return _time
+
 static func pose(time: float) -> Dictionary:
 	var t := fposmod(time, LOOP)
 	# 1 while dancing, 0 while holding the pose

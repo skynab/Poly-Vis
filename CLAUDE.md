@@ -55,7 +55,7 @@ Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
 `spawn_ink()`, `spawn_physarum()`, `spawn_tunnel()`,
-`spawn_black_hole()`, `spawn_body()`,
+`spawn_black_hole()`, `spawn_body()`, `spawn_light_paint()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
@@ -63,7 +63,7 @@ InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
 `add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_tunnel()` /
-`add_black_hole()` / `add_body()` / `add_influence(select_after=true)` wrap the
+`add_black_hole()` / `add_body()` / `add_light_paint()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -241,7 +241,7 @@ adds `audio_reactor.beat * beat_smoothness_amount` to `smoothness` straight into
 `smin` blend widens on each beat then decays — the same non-destructive audio-band
 pattern as `PolyParticles.brightness_audio_amount`, wired the same way
 (`VisualizationManager._register` sets `audio_reactor` on new
-`PolyParticles`/`PolyBoids`/`PolyMetaballs`/`PolyTunnel`), and a no-op with no audio (`beat` 0).
+`PolyParticles`/`PolyBoids`/`PolyMetaballs`/`PolyTunnel`/`PolyBody`/`PolyLightPaint`, …), and a no-op with no audio (`beat` 0).
 Color reuses `GradientColormap` (`color_source`: World Height / Distance /
 Normal) plus the posterize / contrast / rim / influence-tint conventions from
 `polymesh_deform.gdshader`. `quality` (max steps) and `surface_eps` are the
@@ -547,24 +547,14 @@ Presets: **Black Hole**, **Event Horizon**, **Gravity Lens**.
 fly off fast limbs, and the figure evaporates while standing still. The only type that
 uses a whole skeleton rather than single points. Not `@tool`.
 
-`_process` reads the bones, resolves them to world space once (`_resolve`), and reduces
-them to at most `MAX_SEGMENTS` (32, also the shader's array size) tapered capsules, parent
-joint → child joint. `THICKNESS` and `TIPS` are keyed by Motive's bone names; unknown bones
-get a thickness guessed from their length, and fingers are skipped. The across-limb axis is
-fixed in the parent bone's frame, so particles don't slide around a limb as it turns.
+Each frame `_build_segments()` turns the bones from its `SkeletonFeed` into at most
+`MAX_SEGMENTS` (32, also the shader's array size) tapered capsules, parent joint → child
+joint. `THICKNESS` and `TIPS` are keyed by Motive's bone names; unknown bones get a thickness
+guessed from their length, and fingers are skipped. The across-limb axis is fixed in the
+parent bone's frame, so particles don't slide around a limb as it turns.
 
-`source`: **Auto** shows `DemoDancer` until a real skeleton has streamed once, and never
-goes back to it — a performer who drops out of tracking dissolves instead. Reads are
-guarded like `InfluenceController._skeleton_pos`. With the node at the origin and
-`body_scale` 1 the figure coincides with influences tracking the same skeleton (same
-`invert_x`/`invert_z` defaults); it does not support `map_to_wall`.
-
-Its **OptiTrack** panel section has the connection settings, a Connect button and the list
-of streaming skeleton IDs. The connection is app-wide (the autoload); a new figure copies
-the addresses in use. The plugin delivers no bones until `get_skeleton_assets()` has been
-called after connecting, so `_search()` repeats that every `SEARCH_INTERVAL` seconds while
-the skeleton is missing, and `OptiTrackSkeletonUtil.reconnect()` (shared with
-InfluenceObject's button) does it once after connecting.
+With the node at the origin and `body_scale` 1 the figure coincides with influences tracking
+the same skeleton (same `invert_x`/`invert_z` defaults); it does not support `map_to_wall`.
 
 `_motion` (average joint speed, smoothed) below `still_speed` for `still_delay` seconds
 starts the dissolve. Particles are opaque, so a PolyBlackHole bends them. Influences:
@@ -572,11 +562,45 @@ attract draws light off the body, repel pushes it away. Presets: **Body of Light
 **Spirit Dancer**, **Tunnel Dancer** — each tilts the node to face the default camera and
 offsets it so mid-body sits on the plane the cursor influence moves in.
 
+### PolyLightPaint
+`MeshInstance3D` where a performer's **hands and feet paint glowing strokes that hang in the
+air** and fade over `hang_time`. `brush_bones` lists up to `MAX_BRUSHES` (8) bones; each
+paints from its `SkeletonFeed.far_end()`. Not `@tool`.
+
+Each brush's path is a ring buffer of `POINTS` (768, duplicated in the shader) samples in a
+float texture (layout in the script header), so the CPU writes a few pixels per frame however
+long the painting is; the mesh is fixed and `poly_light_paint.gdshader` places every vertex.
+The newest sample follows the brush and is fixed once it has moved 12 mm, no more often than
+lets the buffer cover `hang_time`. Brushes lift below `min_speed`, on lost tracking and on
+jumps faster than 20 m/s, so those never join up. Width and colour are stored when painted:
+changing them affects new strokes, the colormap itself all of them.
+
+Transparent, so PostFX hides it and a PolyBlackHole does not bend it. `additive` adds strokes
+up like light; use 0 on light backgrounds. Changing `brush_bones` clears the painting.
+Presets: **Light Painting** (with a dim PolyBody), **Smoke Signals**, **Brush Dance**.
+
+### SkeletonFeed
+`RefCounted` that supplies one performer's skeleton to a visual (PolyBody, PolyLightPaint).
+**Use it for any new skeleton visual:** create it with the visual as host, declare the
+properties listed in `SKELETON_PROPS` / `OPTITRACK_PROPS`, put both constants in the schema,
+forward the status and button methods, and call `update(delta)` each frame. It then offers
+`poses` (bone → resolved `Transform3D`), `placement` (performer space → world), `parent_of()`,
+`far_end()` and `world_scale()`.
+
+`source`: **Auto** shows `DemoDancer` until a real skeleton has streamed once, and never goes
+back to it — a performer who drops out of tracking disappears instead. Reads are guarded like
+`InfluenceController._skeleton_pos`. The OptiTrack connection is app-wide (the autoload); a new
+visual copies the addresses in use. The plugin delivers no bones until `get_skeleton_assets()`
+has been called after connecting, so `_search()` repeats that every `SEARCH_INTERVAL` seconds
+while the skeleton is missing, and `OptiTrackSkeletonUtil.reconnect()` (shared with
+InfluenceObject's button) does it once after connecting.
+
 ### DemoDancer
 Static-only looping dance returned in the exact format of
 `OptiTrack.get_skeleton_bone_data()`, so it exercises the same code as a real performer and
 can stand in for Motive in tests (add a node named `OptiTrack` that returns `pose(t)`).
-Every rate is a whole number of cycles per `LOOP`, so it repeats without a jump.
+Every rate is a whole number of cycles per `LOOP`, so it repeats without a jump. `clock()` is
+shared, which keeps several visuals showing the demo in step.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1205,7 +1229,7 @@ Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple P
 Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
 Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
 Black Hole, Event Horizon, Gravity Lens, Body of Light, Spirit Dancer, Tunnel Dancer,
-Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Light Painting, Smoke Signals, Brush Dance, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1225,6 +1249,8 @@ Mandala** (ink + PostFX kaleidoscope), **Rival Colonies** (three slime species),
 **Warp Swarm** (PolyBoids flying inside a tunnel) and **Beat Tunnel** (audio-reactive).
 PolyBody showcases: **Body of Light** (golden, sparks), **Spirit Dancer** (smoky ghost) and
 **Tunnel Dancer** (in front of a PolyTunnel).
+PolyLightPaint showcases: **Light Painting** (neon strokes around a dim dancer), **Smoke
+Signals** (soft, drifting) and **Brush Dance** (calligraphy ink on paper).
 PolyBlackHole showcases: **Black Hole** (fiery disc among stars made of PolyParticles),
 **Event Horizon** (in a neon tunnel) and **Gravity Lens** (no disc, over slime mold).
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
@@ -1363,6 +1389,12 @@ PolyBody's particles. Each picks a fixed spot on a limb from its `INDEX` (`find_
 is held, loose (still performer) or a spark; loose and spark particles restart on the body
 when they fade. Particles never die: `lifetime` is 10 h, `explosiveness` 1. `fixed_fps` is 0
 because the default 30 would make the figure trail the performer.
+
+### poly_light_paint.gdshader (spatial)
+PolyLightPaint's strokes, `unshaded, blend_premul_alpha`. `VERTEX` is not a position but
+(samples back from the brush, side, brush). The vertex stage reads four neighbouring samples,
+moves each by `settle()` (drift, rise, influences), and builds a camera-facing ribbon along the
+Catmull-Rom curve through them. Ribbons narrow where a stroke doubles back.
 
 ### polycloth.gdshader (spatial)
 PolyCloth's surface shader. Shares the colormap / posterize / contrast /
@@ -1697,7 +1729,7 @@ for rigid-body tracking) to a streamed asset/bone, run.
 
 ## Known limitations / future work
 
-- **PostFX erases transparent objects** (trails, plexus, arc, black hole): its quad draws
+- **PostFX erases transparent objects** (trails, plexus, arc, light painting, black hole): its quad draws
   last and repaints the screen from the opaque-only copy. They do not composite on top of
   it, despite what the PostFX notes above say.
 - Undo/redo covers parameter sliders, booleans, enums, colors, and object

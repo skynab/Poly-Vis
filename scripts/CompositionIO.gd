@@ -213,6 +213,8 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_black_hole()
 		"PolyBody":
 			obj = manager.spawn_body()
+		"PolyLightPaint":
+			obj = manager.spawn_light_paint()
 		"Influence":
 			obj = manager.spawn_influence()
 		_:

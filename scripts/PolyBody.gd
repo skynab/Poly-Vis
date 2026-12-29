@@ -6,8 +6,7 @@ extends GPUParticles3D
 ## -> child joint) and pushed to poly_body.gdshader, where every particle keeps a fixed
 ## spot on one capsule. The CPU cost is only that skeleton maths.
 ##
-## `source` Auto shows DemoDancer until a real skeleton has streamed, then never again:
-## a performer who drops out of tracking dissolves instead of turning into the demo.
+## The skeleton comes from a SkeletonFeed: a tracked performer, or the demo dancer.
 ##
 ## Positions are the performer's, in metres, placed by this node's transform and
 ## `body_scale`. With both left at their defaults the figure lines up with influences
@@ -17,8 +16,6 @@ class_name PolyBody
 const BODY_SHADER := preload("res://shaders/poly_body.gdshader")
 const MAX_SEGMENTS := 32
 const MAX_INFLUENCES := 8
-
-enum Source { AUTO, TRACKED, DEMO }
 
 ## Limb thickness in metres at [parent joint, this joint], for Motive's bone names.
 const THICKNESS := {
@@ -32,18 +29,15 @@ const THICKNESS := {
 	"LFoot": [0.056, 0.036], "RFoot": [0.056, 0.036],
 	"LToe": [0.042, 0.032], "RToe": [0.042, 0.032],
 }
-## Bones with nothing after them get an extra piece: [length, start radius, end radius].
+## Radii of the extra piece past the last joint; SkeletonFeed.TIP_LENGTH has the lengths.
 const TIPS := {
-	"Head": [0.24, 0.100, 0.100],
-	"LHand": [0.17, 0.036, 0.016], "RHand": [0.17, 0.036, 0.016],
-	"LToe": [0.07, 0.032, 0.018], "RToe": [0.07, 0.032, 0.018],
+	"Head": [0.100, 0.100],
+	"LHand": [0.036, 0.016], "RHand": [0.036, 0.016],
+	"LToe": [0.032, 0.018], "RToe": [0.032, 0.018],
 }
-## How often to ask Motive for its skeleton list again while ours is missing, seconds.
-const SEARCH_INTERVAL := 2.0
-const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 
 @export_group("Skeleton")
-@export var source: Source = Source.AUTO: set = set_source
+@export var source: SkeletonFeed.Source = SkeletonFeed.Source.AUTO: set = set_source
 @export var skeleton_asset_id: int = 1: set = set_skeleton_asset_id
 @export_range(0.2, 5.0, 0.05) var body_scale: float = 1.0
 @export var keep_centered: bool = false
@@ -93,9 +87,7 @@ const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 var audio_reactor: Object
 
 var _mat: ShaderMaterial
-var _demo_time := 0.0
-var _seen_tracked := false
-var _search_in := 0.0
+var _feed := SkeletonFeed.new(self)
 var _present := 0.0
 var _dissolve := 0.0
 var _still_for := 0.0
@@ -119,7 +111,7 @@ func _ready() -> void:
 	if colormap == null:
 		colormap = GradientColormap.create(GradientColormap.Preset.SUNSET)
 	emitting = true
-	_read_connection()
+	_feed.read_connection()
 
 ## An eight-sided dot; sparks stretch it along Y. Solid, so a PolyBlackHole can bend it.
 func _make_dot() -> Mesh:
@@ -143,10 +135,7 @@ func _make_dot() -> Mesh:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or delta <= 0.0:
 		return
-	_demo_time = fposmod(_demo_time + delta, DemoDancer.LOOP)
-	_search(delta)
-	var bones := _bones()
-	if bones.is_empty():
+	if not _feed.update(delta):
 		_present = move_toward(_present, 0.0, delta / 1.5)   # fade out where it stood
 		_last.clear()
 		for s in _segments:
@@ -154,116 +143,33 @@ func _process(delta: float) -> void:
 			s.vb = Vector3.ZERO
 	else:
 		_present = move_toward(_present, 1.0, delta / 0.5)
-		_segments = _build_segments(bones)
+		_segments = _build_segments()
 		_measure_motion(delta)
 	_update_stillness(delta)
 	_push()
 
 # --- skeleton ---------------------------------------------------------------
-## The skeleton to draw this frame, or {} when there is none.
-func _bones() -> Dictionary:
-	if source != Source.DEMO:
-		var live := _tracked_bones()
-		if not live.is_empty():
-			_seen_tracked = true
-			return live
-	if source == Source.DEMO or (source == Source.AUTO and not _seen_tracked):
-		return DemoDancer.pose(_demo_time)
-	return {}
-
-func _optitrack() -> Node:
-	return get_node_or_null("/root/OptiTrack")
-
-func _read_connection() -> void:
-	var ot := _optitrack()
-	if ot == null or not ot.has_method("get_server_address"):
-		return
-	var server: String = ot.call("get_server_address")
-	if server != "":
-		server_ip = server
-		client_ip = ot.call("get_client_address")
-		multicast = ot.call("get_multicast")
-
-## Panel button: apply the settings above, (re)connect and refresh the skeleton list.
-func reconnect_optitrack() -> void:
-	OptiTrackSkeletonUtil.reconnect(_optitrack(),
-			server_ip, client_ip, multicast)
-
-## Refresh the skeleton list while ours is missing, so a performer who is added in Motive
-## (or a connection made) after launch is picked up.
-func _search(delta: float) -> void:
-	if source == Source.DEMO or not _tracked_bones().is_empty():
-		_search_in = 0.0
-		return
-	_search_in -= delta
-	if _search_in <= 0.0:
-		_search_in = SEARCH_INTERVAL
-		OptiTrackSkeletonUtil.skeleton_assets(_optitrack())
-
-## Guarded like InfluenceController._skeleton_pos: {} without the plugin, a connection or
-## the asset.
-func _tracked_bones() -> Dictionary:
-	var ot := get_node_or_null("/root/OptiTrack")
-	if ot == null or not ot.has_method("get_skeleton_bone_data"):
-		return {}
-	if ot.has_method("is_connected_to_motive") and not ot.call("is_connected_to_motive"):
-		return {}
-	return ot.call("get_skeleton_bone_data", skeleton_asset_id)
-
-## Resolve the parent-relative bones to world space and turn them into limb segments.
-func _build_segments(bones: Dictionary) -> Array[Dictionary]:
-	var by_id := {}
-	for bone in bones:
-		by_id[int(bones[bone][0])] = bone
-	var poses := {}
-	for bone in bones:
-		_resolve(bone, bones, by_id, poses, 0)
-
-	var place := _placement(bones, by_id, poses)
+## Turn the bones into limb segments.
+func _build_segments() -> Array[Dictionary]:
+	var place := _feed.placement
 	var out: Array[Dictionary] = []
-	for bone in bones:
-		if _is_finger(bone):
+	for bone in _feed.poses:
+		var parent := _feed.parent_of(bone)
+		if parent == "" or SkeletonFeed.is_finger(bone):
 			continue
-		var parent: String = by_id.get(int(bones[bone][1]), "")
-		var here: Transform3D = poses[bone]
-		if parent != "":
-			var from: Transform3D = poses[parent]
-			var length := from.origin.distance_to(here.origin)
-			if length > 0.005:
-				var guess := clampf(length * 0.25, 0.02, 0.1)
-				var r: Array = THICKNESS.get(bone, [guess, guess * 0.8])
-				# The parent's rotation carries this limb, so an axis fixed in the parent's
-				# frame keeps the particles from sliding around it.
-				_add_segment(out, bone, place, from.origin, here.origin, from.basis, r[0], r[1], false)
-		if TIPS.has(bone) and parent != "":
-			var tip: Array = TIPS[bone]
-			var along: Vector3 = (here.origin - (poses[parent] as Transform3D).origin).normalized()
-			_add_segment(out, bone + "Tip", place, here.origin, here.origin + along * tip[0],
-					here.basis, tip[1], tip[2], bone == "Head")
+		var from: Transform3D = _feed.poses[parent]
+		var here: Transform3D = _feed.poses[bone]
+		var length := from.origin.distance_to(here.origin)
+		if length > 0.005:
+			var guess := clampf(length * 0.25, 0.02, 0.1)
+			var r: Array = THICKNESS.get(bone, [guess, guess * 0.8])
+			# The parent's rotation carries this limb, so an axis fixed in the parent's
+			# frame keeps the particles from sliding around it.
+			_add_segment(out, bone, place, from.origin, here.origin, from.basis, r[0], r[1], false)
+		if TIPS.has(bone):
+			_add_segment(out, bone + "Tip", place, here.origin, _feed.tip_of(bone), here.basis,
+					TIPS[bone][0], TIPS[bone][1], bone == "Head")
 	return out
-
-func _resolve(bone: String, bones: Dictionary, by_id: Dictionary, poses: Dictionary, depth: int) -> Transform3D:
-	if poses.has(bone):
-		return poses[bone]
-	var data: Array = bones[bone]
-	var pose := Transform3D(Basis((data[3] as Quaternion).normalized()), data[2])
-	var parent: String = by_id.get(int(data[1]), "")
-	if parent != "" and parent != bone and depth < 64:
-		pose = _resolve(parent, bones, by_id, poses, depth + 1) * pose
-	poses[bone] = pose
-	return pose
-
-## Motive space -> world: mirror, scale, optionally hold the hips in place, node transform.
-func _placement(bones: Dictionary, by_id: Dictionary, poses: Dictionary) -> Transform3D:
-	var mirror := Vector3(-1.0 if invert_x else 1.0, 1.0, -1.0 if invert_z else 1.0)
-	var place := Transform3D(Basis.from_scale(mirror * body_scale), Vector3.ZERO)
-	if keep_centered:
-		for bone in bones:
-			if not by_id.has(int(bones[bone][1])):   # the root
-				var root: Vector3 = (poses[bone] as Transform3D).origin
-				place = place * Transform3D(Basis.IDENTITY, Vector3(-root.x, 0.0, -root.z))
-				break
-	return global_transform * place
 
 func _add_segment(out: Array[Dictionary], id: String, place: Transform3D, a: Vector3, b: Vector3,
 		carrier: Basis, ra: float, rb: float, is_round: bool) -> void:
@@ -275,12 +181,6 @@ func _add_segment(out: Array[Dictionary], id: String, place: Transform3D, a: Vec
 	out.append({"id": id, "a": place * a, "b": place * b, "side": side, "ra": ra, "rb": rb,
 			"round": is_round, "weight": a.distance_to(b) * (ra + rb + 0.03),
 			"va": Vector3.ZERO, "vb": Vector3.ZERO})
-
-func _is_finger(bone: String) -> bool:
-	for f in FINGERS:
-		if bone.contains(f):
-			return true
-	return false
 
 func _measure_motion(delta: float) -> void:
 	var total := 0.0
@@ -294,7 +194,7 @@ func _measure_motion(delta: float) -> void:
 		now[s.id] = [s.a, s.b]
 		total += s.vb.length()
 	_last = now
-	var average := total / maxf(_segments.size() * _world_scale(), 0.001)
+	var average := total / maxf(_segments.size() * _feed.world_scale(), 0.001)
 	_motion = lerpf(_motion, average, 1.0 - exp(-delta * 6.0))   # smooths mocap jitter
 
 func _update_stillness(delta: float) -> void:
@@ -304,13 +204,10 @@ func _update_stillness(delta: float) -> void:
 	else:
 		_dissolve = move_toward(_dissolve, 0.0, delta / 0.6)
 
-func _world_scale() -> float:
-	return maxf(body_scale * global_basis.get_scale().x, 0.001)
-
 # --- shader -----------------------------------------------------------------
 func _push() -> void:
 	var beat: float = audio_reactor.beat if audio_reactor else 0.0
-	var fat := thickness * _world_scale() * (1.0 + beat * beat_swell_amount * 0.4)
+	var fat := thickness * _feed.world_scale() * (1.0 + beat * beat_swell_amount * 0.4)
 	var a := PackedVector4Array()
 	var b := PackedVector4Array()
 	var side := PackedVector4Array()
@@ -342,10 +239,10 @@ func _push() -> void:
 	_uniform("u_seg_va", va)
 	_uniform("u_seg_vb", vb)
 	_uniform("u_seg_share", share)
-	_uniform("u_scale", _world_scale())
+	_uniform("u_scale", _feed.world_scale())
 	_uniform("u_present", _present)
 	_uniform("u_dissolve", maxf(_dissolve, 1.0 - _present))
-	_uniform("u_size", particle_size * _world_scale())
+	_uniform("u_size", particle_size * _feed.world_scale())
 	_uniform("u_fill", fill)
 	_uniform("u_flutter", flutter)
 	_uniform("u_spark_amount", spark_amount)
@@ -385,71 +282,34 @@ func set_count(v: int) -> void:
 	if is_inside_tree():
 		amount = count
 
-## Changing what is tracked also forgets that a performer was seen, so Auto can go back
-## to the demo.
-func set_source(v: Source) -> void:
+func set_source(v: SkeletonFeed.Source) -> void:
 	source = v
-	_seen_tracked = false
+	_feed.forget()
 
 func set_skeleton_asset_id(v: int) -> void:
 	skeleton_asset_id = v
-	_seen_tracked = false
+	_feed.forget()
+
+# --- panel ------------------------------------------------------------------
+func reconnect_optitrack() -> void:
+	_feed.reconnect()
 
 func source_status() -> String:
-	if source != Source.DEMO and not _tracked_bones().is_empty():
-		return "Tracking skeleton %d" % skeleton_asset_id
-	if source == Source.DEMO or (source == Source.AUTO and not _seen_tracked):
-		return "Demo dancer"
-	return "Skeleton %d lost" % skeleton_asset_id if _seen_tracked \
-			else "Waiting for skeleton %d" % skeleton_asset_id
+	return _feed.source_status()
 
 func connection_status() -> String:
-	var ot := _optitrack()
-	if ot == null or not ot.has_method("is_connected_to_motive"):
-		return "Plugin unavailable"
-	return "Connected to Motive" if OptiTrackSkeletonUtil.is_live(ot) else "Not connected"
+	return _feed.connection_status()
 
 func streaming_status() -> String:
-	if not OptiTrackSkeletonUtil.is_live(_optitrack()):
-		return "—"
-	var assets := OptiTrackSkeletonUtil.skeleton_assets(_optitrack())
-	if assets.is_empty():
-		return "None"
-	var ids := assets.keys()
-	ids.sort()
-	var lines := PackedStringArray()
-	for id in ids:
-		lines.append("%s: %s%s" % [id, assets[id], "  (selected)" if int(id) == skeleton_asset_id else ""])
-	return "\n".join(lines)
+	return _feed.streaming_status()
 
 func motion_status() -> String:
 	return "%.2f m/s%s" % [_motion, "  (still)" if _still_for > still_delay else ""]
 
 func get_param_schema() -> Array:
 	return [
-		{"title": "Skeleton", "props": [
-			{"name": "source_status", "type": "status", "label": "Showing"},
-			{"name": "source", "type": "enum", "options": ["Auto", "Tracked Only", "Demo Dancer"],
-				"hint": "Auto shows the demo dancer until a real skeleton streams in"},
-			{"name": "skeleton_asset_id", "type": "int_field", "min": 0, "max": 9999, "step": 1,
-				"hint": "Motive asset ID of the performer (see Streaming under OptiTrack)"},
-			{"name": "body_scale", "type": "float", "min": 0.2, "max": 5.0, "step": 0.05,
-				"hint": "1 = life size"},
-			{"name": "keep_centered", "type": "bool",
-				"hint": "Hold the figure in place while the performer walks around"},
-			{"name": "invert_x", "type": "bool", "hint": "Mirror left/right"},
-			{"name": "invert_z", "type": "bool", "hint": "Mirror front/back"},
-		]},
-		{"title": "OptiTrack", "props": [
-			{"name": "connection_status", "type": "status", "label": "Status"},
-			{"name": "streaming_status", "type": "status", "label": "Streaming", "interval": 2.0,
-				"hint": "Skeletons Motive is streaming, as ID: name"},
-			{"name": "server_ip", "type": "string", "hint": "Motive host IP"},
-			{"name": "client_ip", "type": "string", "hint": "Local interface IP"},
-			{"name": "multicast", "type": "bool", "hint": "On = multicast, off = unicast"},
-			{"name": "reconnect_optitrack", "type": "action", "label": "Connect / Reconnect",
-				"hint": "Apply these settings, connect to Motive and refresh the skeleton list. Shared by the whole app"},
-		]},
+		SkeletonFeed.SKELETON_PROPS,
+		SkeletonFeed.OPTITRACK_PROPS,
 		{"title": "Figure", "props": [
 			{"name": "count", "type": "int", "min": 500, "max": 60000, "step": 500,
 				"hint": "Lower this first if FPS drops"},
