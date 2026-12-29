@@ -48,13 +48,29 @@ var poses := {}
 ## The performer's space -> world.
 var placement := Transform3D.IDENTITY
 
+## Moves the demo dancer aside, so that two of them don't stand in the same spot.
+var demo_offset := Transform3D.IDENTITY
+## Where the demo is in its loop, relative to the shared clock, seconds.
+var demo_delay := 0.0
+
 var _host: Node3D
+var _id_property: String
+var _leader: SkeletonFeed
+var _is_demo := false
 var _parents := {}            # bone name -> parent's name, "" for the root
 var _seen_tracked := false
 var _search_in := 0.0
 
-func _init(host: Node3D) -> void:
+## `id_property` is the host's property holding the asset ID. A visual for two performers
+## makes a second feed with its own, and passes the first as `leader`: the demo partner only
+## appears next to the demo dancer, never next to a real performer.
+func _init(host: Node3D, id_property := "skeleton_asset_id", leader: SkeletonFeed = null) -> void:
 	_host = host
+	_id_property = id_property
+	_leader = leader
+
+func _asset_id() -> int:
+	return _host.get(_id_property)
 
 ## Read and resolve this frame's skeleton. Returns whether there is one.
 func update(delta: float) -> bool:
@@ -71,7 +87,10 @@ func update(delta: float) -> bool:
 		_parents[bone] = by_id.get(int(bones[bone][1]), "")
 	for bone in bones:
 		_resolve(bone, bones, 0)
-	placement = _place()
+	if _is_demo and demo_offset != Transform3D.IDENTITY:
+		for bone in poses:
+			poses[bone] = demo_offset * poses[bone]
+	placement = _place(root_position())
 	return true
 
 func parent_of(bone: String) -> String:
@@ -117,10 +136,16 @@ func _bones(delta: float) -> Dictionary:
 		var live := _tracked_bones()
 		if not live.is_empty():
 			_seen_tracked = true
+			_is_demo = false
 			return live
-	return DemoDancer.pose(demo_time) if _shows_demo() else {}
+	_is_demo = _shows_demo()
+	return DemoDancer.pose(demo_time + demo_delay) if _is_demo else {}
 
 func _shows_demo() -> bool:
+	if _leader and not _leader._shows_demo():
+		return false
+	if _leader and _host.source == Source.AUTO and not _leader._tracked_bones().is_empty():
+		return false
 	return _host.source == Source.DEMO or (_host.source == Source.AUTO and not _seen_tracked)
 
 func _optitrack() -> Node:
@@ -134,7 +159,7 @@ func _tracked_bones() -> Dictionary:
 		return {}
 	if ot.has_method("is_connected_to_motive") and not ot.call("is_connected_to_motive"):
 		return {}
-	return ot.call("get_skeleton_bone_data", _host.skeleton_asset_id)
+	return ot.call("get_skeleton_bone_data", _asset_id())
 
 ## Refresh the skeleton list while ours is missing, so a performer who is added in Motive
 ## (or a connection made) after launch is picked up.
@@ -158,16 +183,23 @@ func _resolve(bone: String, bones: Dictionary, depth: int) -> Transform3D:
 	poses[bone] = pose
 	return pose
 
-## Mirror, scale, optionally hold the hips in place, then the host's transform.
-func _place() -> Transform3D:
+## The hips, in the performer's space.
+func root_position() -> Vector3:
+	for bone in _parents:
+		if _parents[bone] == "":
+			return (poses[bone] as Transform3D).origin
+	return Vector3.ZERO
+
+## Keep `centre` in place instead of the hips (if the host has keep_centered on).
+func centre_on(centre: Vector3) -> void:
+	placement = _place(centre)
+
+## Mirror, scale, optionally hold `centre` in place, then the host's transform.
+func _place(centre: Vector3) -> Transform3D:
 	var mirror := Vector3(-1.0 if _host.invert_x else 1.0, 1.0, -1.0 if _host.invert_z else 1.0)
 	var place := Transform3D(Basis.from_scale(mirror * _host.body_scale), Vector3.ZERO)
 	if _host.keep_centered:
-		for bone in _parents:
-			if _parents[bone] == "":
-				var root: Vector3 = (poses[bone] as Transform3D).origin
-				place = place * Transform3D(Basis.IDENTITY, Vector3(-root.x, 0.0, -root.z))
-				break
+		place = place * Transform3D(Basis.IDENTITY, Vector3(-centre.x, 0.0, -centre.z))
 	return _host.global_transform * place
 
 # --- for the host's setters, button and status rows -------------------------
@@ -191,10 +223,10 @@ func reconnect() -> void:
 
 func source_status() -> String:
 	if _host.source != Source.DEMO and not _tracked_bones().is_empty():
-		return "Tracking skeleton %d" % _host.skeleton_asset_id
+		return "Tracking skeleton %d" % _asset_id()
 	if _shows_demo():
 		return "Demo dancer"
-	return ("Skeleton %d lost" if _seen_tracked else "Waiting for skeleton %d") % _host.skeleton_asset_id
+	return ("Skeleton %d lost" if _seen_tracked else "Waiting for skeleton %d") % _asset_id()
 
 func connection_status() -> String:
 	var ot := _optitrack()
@@ -213,5 +245,5 @@ func streaming_status() -> String:
 	var lines := PackedStringArray()
 	for id in ids:
 		lines.append("%s: %s%s" % [id, assets[id],
-				"  (selected)" if int(id) == _host.skeleton_asset_id else ""])
+				"  (selected)" if int(id) == _asset_id() else ""])
 	return "\n".join(lines)

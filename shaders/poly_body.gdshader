@@ -1,4 +1,7 @@
 shader_type particles;
+// Godot would move particles by VELOCITY times the NEXT frame's duration, which overshoots
+// when frames are uneven; process() moves them itself.
+render_mode disable_velocity;
 // PolyBody's particles. Each one owns a fixed spot on one limb (picked from its seed) and
 // is in one of three states:
 //   held   - rides the limb, moving with it
@@ -143,7 +146,7 @@ void process() {
 		// Each particle lets go at its own level of stillness.
 		float loose = smoothstep(0.0, 0.2, u_dissolve * 1.2 - hash(INDEX * 7u + 6u));
 		float grip = mix(30.0, u_reform, smoothstep(0.05, 0.4, away));
-		vec3 hold = spot_velocity + gap * (1.0 - exp(-grip * dt)) / dt;
+		vec3 hold = spot_velocity + (gap - spot_velocity * dt) * (1.0 - exp(-grip * dt)) / dt;
 		vec3 wander = mix(VELOCITY, (swirl * 0.22 + vec3(0.0, u_drift, 0.0)) * u_scale, 1.0 - exp(-2.0 * dt));
 		VELOCITY = mix(hold, wander, loose);
 		fade = 1.0 - loose * smoothstep(0.15, 0.5 + seed * 0.7, away);
@@ -156,6 +159,7 @@ void process() {
 			VELOCITY = spot_velocity * (0.5 + 0.5 * seed) + scatter * 0.7 * u_scale;
 		}
 	}
+	TRANSFORM[3].xyz = pos + VELOCITY * dt;
 	CUSTOM.w = min(CUSTOM.w + dt / 0.5, 1.0);   // grow back on the body
 	if (restart) {
 		TRANSFORM[3].xyz = spot;

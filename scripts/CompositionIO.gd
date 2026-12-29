@@ -217,8 +217,10 @@ static func create_object(data: Dictionary, manager: VisualizationManager) -> No
 			obj = manager.spawn_light_paint()
 		"Influence":
 			obj = manager.spawn_influence()
-		_:
-			return null
+		var type:
+			if not VisualizationManager.BODY_VISUALS.has(type):
+				return null
+			obj = manager.spawn_body_visual(type)
 	var p = data.get("position", null)
 	if p != null:
 		obj.position = Vector3(p[0], p[1], p[2])

@@ -6,6 +6,19 @@ extends Node3D
 ## ParameterPanel listens to the signals below to route its controls.
 class_name VisualizationManager
 
+## Skeleton visuals built on BodyVisual: class name -> script. An entry here is all a new
+## one needs to be spawned, saved and loaded.
+const BODY_VISUALS := {
+	"PolyEchoes": preload("res://scripts/PolyEchoes.gd"),
+	"PolyLiquid": preload("res://scripts/PolyLiquid.gd"),
+	"PolyArmor": preload("res://scripts/PolyArmor.gd"),
+	"PolyStarBody": preload("res://scripts/PolyStarBody.gd"),
+	"PolyGrowth": preload("res://scripts/PolyGrowth.gd"),
+	"PolyWings": preload("res://scripts/PolyWings.gd"),
+	"PolyBond": preload("res://scripts/PolyBond.gd"),
+	"PolyMerge": preload("res://scripts/PolyMerge.gd"),
+}
+
 signal objects_changed
 signal selection_changed(obj: Node3D)
 
@@ -41,7 +54,7 @@ func is_managed(node: Node) -> bool:
 		or node is PolyPlexus or node is PolyFluid or node is PolyRipple \
 		or node is PolyArc or node is PolyInk \
 		or node is PolyPhysarum or node is PolyTunnel or node is PolyBlackHole \
-		or node is PolyBody or node is PolyLightPaint \
+		or node is PolyBody or node is PolyLightPaint or node is BodyVisual \
 		or node is InfluenceObject
 
 # --- undo-free spawn primitives --------------------------------------------
@@ -104,6 +117,10 @@ func spawn_body() -> Node3D:
 
 func spawn_light_paint() -> Node3D:
 	return _register(PolyLightPaint.new())
+
+## Any BodyVisual, by class name (a key of BODY_VISUALS).
+func spawn_body_visual(type: String) -> Node3D:
+	return _register(BODY_VISUALS[type].new())
 
 ## `select_after` is false for influences spawned silently by
 ## InfluenceController's auto-bind (so a newly-streamed rigid body doesn't
@@ -174,6 +191,9 @@ func add_body() -> Node3D:
 func add_light_paint() -> Node3D:
 	return _record_add(spawn_light_paint())
 
+func add_body_visual(type: String) -> Node3D:
+	return _record_add(spawn_body_visual(type))
+
 func add_influence(select_after: bool = true) -> Node3D:
 	return _record_add(spawn_influence(select_after))
 
@@ -189,7 +209,7 @@ func _register(obj: Node3D, select_after: bool = true) -> Node3D:
 	obj.position = Vector3(float(objects.size()) * 3.5, 0.0, 0.0)
 	if (obj is PolyParticles or obj is PolyBoids or obj is PolyMetaballs \
 			or obj is PolyTunnel or obj is PolyBlackHole \
-			or obj is PolyBody or obj is PolyLightPaint) and audio_reactor:
+			or obj is PolyBody or obj is PolyLightPaint or obj is BodyVisual) and audio_reactor:
 		obj.audio_reactor = audio_reactor
 	add_child(obj)
 	objects.append(obj)
@@ -237,6 +257,8 @@ func _type_label(obj: Node) -> String:
 		return "PolyBody"
 	if obj is PolyLightPaint:
 		return "PolyLightPaint"
+	if obj is BodyVisual:
+		return obj.type_name()
 	if obj is InfluenceObject:
 		return "Influence"
 	return "Object"

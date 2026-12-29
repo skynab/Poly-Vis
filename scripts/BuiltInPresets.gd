@@ -11,8 +11,12 @@ class_name BuiltInPresets
 ## How PresetBrowser arranges the presets. Add new presets here too; any that are missing
 ## show up under "More".
 const GROUPS := {
-	"Body & Dance": ["Body of Light", "Spirit Dancer", "Tunnel Dancer", "Light Painting",
-		"Smoke Signals", "Brush Dance"],
+	"Body & Dance": [
+		"Body of Light", "Spirit Dancer", "Tunnel Dancer", "Light Painting",
+		"Smoke Signals", "Brush Dance", "Time Echoes", "Liquid Chrome", "Lava Dancer",
+		"Crystal Knight", "Star Body", "Overgrown", "Angel Wings", "Phoenix"],
+	"Two Dancers": [
+		"Energy Bond", "Silk Threads", "Merging Bodies"],
 	"Low-Poly Forms": ["Default", "Crystal Lattice", "Void Sphere", "Petal Storm", "Lava Flow",
 		"Shatter", "Cinematic"],
 	"Cloth & Grass": ["Draped Silk", "Sculpted Drape", "Glacier Drape", "Dune Drape", "Wildgrass"],
@@ -2907,6 +2911,493 @@ const PRESETS: Dictionary = {
 	},
 
 	# --- end light painting ---
+
+	# --- Body visuals ---
+	# PolyEchoes showcase: copies of the dancer peel off and drift back through the rainbow.
+	"Time Echoes": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyEchoes",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"colormap": {"preset": 9, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.008, 0.008, 0.016, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyLiquid showcase: a mirror-like metal dancer that flings off droplets.
+	"Liquid Chrome": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyLiquid",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"metal": 1.0,
+					"tint": 0.25,
+					"colormap": {"preset": 6, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.8,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.022, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.35
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyLiquid as glowing lava; droplets rise like a lava lamp.
+	"Lava Dancer": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyLiquid",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"metal": 0.0,
+					"blend": 0.13,
+					"thickness": 1.15,
+					"ripple": 0.6,
+					"drop_gravity": -1.2,
+					"drop_size": 0.07,
+					"brightness": 1.3,
+					"colormap": {"preset": 5, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.8,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.03, 0.008, 0.012, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyArmor showcase: icy shards cover the dancer and burst off fast limbs.
+	"Crystal Knight": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyArmor",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"colormap": {"preset": 6, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.025, 0.04, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.45
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyStarBody showcase: the dancer as a constellation whose lines re-form as it moves.
+	"Star Body": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyStarBody",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"brightness": 1.0,
+					"colormap": {"preset": 6, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.0,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.006, 0.008, 0.02, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.4
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyGrowth showcase: vines and flowers cover the dancer's calm limbs and break off fast ones.
+	"Overgrown": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyGrowth",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"colormap": {"preset": 4, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.8,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.03, 0.035, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.35
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyWings showcase: pale feathers trail behind the dancer's arms.
+	"Angel Wings": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyWings",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"wing_length": 0.85,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.5, 1.0], "colors": [[0.25, 0.4, 0.75, 1.0], [0.65, 0.8, 1.0, 1.0], [1.0, 0.97, 0.9, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.012, 0.015, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.4
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyWings on fire: long loose feathers in front of a drizzle of sparks from PolyBody.
+	"Phoenix": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyWings",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"wing_length": 1.0,
+					"stiffness": 6.5,
+					"bounce": 0.6,
+					"soft_edges": 0.9,
+					"glow": 1.4,
+					"show_body": false,
+					"colormap": {"preset": 5, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "PolyBody",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"count": 16000,
+					"spark_gravity": -0.6,
+					"spark_amount": 4.0,
+					"dissolve_amount": 0.0,
+					"colormap": {"preset": 7, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.02, 0.006, 0.008, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.55
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyBond showcase: lightning joins two dancers, stronger the closer they come. Tracks
+	# OptiTrack skeletons 1 and 2, or two demo dancers.
+	"Energy Bond": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBond",
+				"position": [0.42, -1.7, 0.614],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.0,
+					"keep_centered": true,
+					"colormap": {"preset": 7, "offsets": [], "colors": []},
+					"partner_colormap": {"preset": 6, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.025, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyBond as calm threads: many thin strands between the dancers.
+	"Silk Threads": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBond",
+				"position": [0.42, -1.7, 0.614],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.0,
+					"keep_centered": true,
+					"strands": 9,
+					"jagged": 0.0,
+					"sag": 0.45,
+					"spread": 0.3,
+					"line_width": 0.006,
+					"reach": 3.5,
+					"flicker": 0.0,
+					"brightness": 0.7,
+					"colormap": {"preset": 7, "offsets": [], "colors": []},
+					"partner_colormap": {"preset": 6, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.03, 0.015, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.35
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyMerge showcase: two bodies of light swap particles and colours when they come close.
+	"Merging Bodies": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyMerge",
+				"position": [0.42, -1.7, 0.614],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.0,
+					"keep_centered": true,
+					"colormap": {"preset": 7, "offsets": [], "colors": []},
+					"partner_colormap": {"preset": 6, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 1.0, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.008, 0.008, 0.014, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.45
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# --- end body visuals ---
 
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across

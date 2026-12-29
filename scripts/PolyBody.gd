@@ -2,8 +2,7 @@ extends GPUParticles3D
 ## Body of light (PolyBody): a performer's OptiTrack skeleton drawn as a figure of glowing
 ## particles that throws sparks off fast limbs and evaporates while standing still.
 ##
-## Each frame the skeleton is reduced to up to MAX_SEGMENTS tapered capsules (parent joint
-## -> child joint) and pushed to poly_body.gdshader, where every particle keeps a fixed
+## Each frame the skeleton is reduced to tapered capsules (SkeletonSegments) and pushed to poly_body.gdshader, where every particle keeps a fixed
 ## spot on one capsule. The CPU cost is only that skeleton maths.
 ##
 ## The skeleton comes from a SkeletonFeed: a tracked performer, or the demo dancer.
@@ -14,27 +13,7 @@ extends GPUParticles3D
 class_name PolyBody
 
 const BODY_SHADER := preload("res://shaders/poly_body.gdshader")
-const MAX_SEGMENTS := 32
 const MAX_INFLUENCES := 8
-
-## Limb thickness in metres at [parent joint, this joint], for Motive's bone names.
-const THICKNESS := {
-	"Ab": [0.135, 0.120], "Chest": [0.120, 0.145], "Neck": [0.130, 0.055], "Head": [0.050, 0.050],
-	"LShoulder": [0.100, 0.085], "RShoulder": [0.100, 0.085],
-	"LUArm": [0.080, 0.062], "RUArm": [0.080, 0.062],
-	"LFArm": [0.055, 0.042], "RFArm": [0.055, 0.042],
-	"LHand": [0.042, 0.028], "RHand": [0.042, 0.028],
-	"LThigh": [0.092, 0.086], "RThigh": [0.092, 0.086],
-	"LShin": [0.082, 0.055], "RShin": [0.082, 0.055],
-	"LFoot": [0.056, 0.036], "RFoot": [0.056, 0.036],
-	"LToe": [0.042, 0.032], "RToe": [0.042, 0.032],
-}
-## Radii of the extra piece past the last joint; SkeletonFeed.TIP_LENGTH has the lengths.
-const TIPS := {
-	"Head": [0.100, 0.100],
-	"LHand": [0.036, 0.016], "RHand": [0.036, 0.016],
-	"LToe": [0.032, 0.018], "RToe": [0.032, 0.018],
-}
 
 @export_group("Skeleton")
 @export var source: SkeletonFeed.Source = SkeletonFeed.Source.AUTO: set = set_source
@@ -91,9 +70,7 @@ var _feed := SkeletonFeed.new(self)
 var _present := 0.0
 var _dissolve := 0.0
 var _still_for := 0.0
-var _motion := 0.0
-var _segments: Array[Dictionary] = []
-var _last := {}               # segment name -> [start, end], to measure speed
+var _limbs := SkeletonSegments.new()
 
 func _ready() -> void:
 	_mat = ShaderMaterial.new()
@@ -114,7 +91,7 @@ func _ready() -> void:
 	_feed.read_connection()
 
 ## An eight-sided dot; sparks stretch it along Y. Solid, so a PolyBlackHole can bend it.
-func _make_dot() -> Mesh:
+static func _make_dot() -> Mesh:
 	var tips := [Vector3.UP, Vector3.DOWN]
 	var ring := [Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FORWARD]
 	var st := SurfaceTool.new()
@@ -137,68 +114,15 @@ func _process(delta: float) -> void:
 		return
 	if not _feed.update(delta):
 		_present = move_toward(_present, 0.0, delta / 1.5)   # fade out where it stood
-		_last.clear()
-		for s in _segments:
-			s.va = Vector3.ZERO
-			s.vb = Vector3.ZERO
+		_limbs.release()
 	else:
 		_present = move_toward(_present, 1.0, delta / 0.5)
-		_segments = _build_segments()
-		_measure_motion(delta)
+		_limbs.update(_feed, delta)
 	_update_stillness(delta)
 	_push()
 
-# --- skeleton ---------------------------------------------------------------
-## Turn the bones into limb segments.
-func _build_segments() -> Array[Dictionary]:
-	var place := _feed.placement
-	var out: Array[Dictionary] = []
-	for bone in _feed.poses:
-		var parent := _feed.parent_of(bone)
-		if parent == "" or SkeletonFeed.is_finger(bone):
-			continue
-		var from: Transform3D = _feed.poses[parent]
-		var here: Transform3D = _feed.poses[bone]
-		var length := from.origin.distance_to(here.origin)
-		if length > 0.005:
-			var guess := clampf(length * 0.25, 0.02, 0.1)
-			var r: Array = THICKNESS.get(bone, [guess, guess * 0.8])
-			# The parent's rotation carries this limb, so an axis fixed in the parent's
-			# frame keeps the particles from sliding around it.
-			_add_segment(out, bone, place, from.origin, here.origin, from.basis, r[0], r[1], false)
-		if TIPS.has(bone):
-			_add_segment(out, bone + "Tip", place, here.origin, _feed.tip_of(bone), here.basis,
-					TIPS[bone][0], TIPS[bone][1], bone == "Head")
-	return out
-
-func _add_segment(out: Array[Dictionary], id: String, place: Transform3D, a: Vector3, b: Vector3,
-		carrier: Basis, ra: float, rb: float, is_round: bool) -> void:
-	if out.size() >= MAX_SEGMENTS:
-		return
-	var local := (carrier.inverse() * (b - a)).normalized()
-	var axis := Vector3.RIGHT if absf(local.x) < 0.7 else Vector3.UP
-	var side := (place.basis * (carrier * local.cross(axis).normalized())).normalized()
-	out.append({"id": id, "a": place * a, "b": place * b, "side": side, "ra": ra, "rb": rb,
-			"round": is_round, "weight": a.distance_to(b) * (ra + rb + 0.03),
-			"va": Vector3.ZERO, "vb": Vector3.ZERO})
-
-func _measure_motion(delta: float) -> void:
-	var total := 0.0
-	var now := {}
-	for s in _segments:
-		if _last.has(s.id):
-			var before: Array = _last[s.id]
-			# The cap keeps a tracking glitch from flinging the figure apart.
-			s.va = ((s.a - before[0]) / delta).limit_length(20.0 * body_scale)
-			s.vb = ((s.b - before[1]) / delta).limit_length(20.0 * body_scale)
-		now[s.id] = [s.a, s.b]
-		total += s.vb.length()
-	_last = now
-	var average := total / maxf(_segments.size() * _feed.world_scale(), 0.001)
-	_motion = lerpf(_motion, average, 1.0 - exp(-delta * 6.0))   # smooths mocap jitter
-
 func _update_stillness(delta: float) -> void:
-	_still_for = _still_for + delta if _motion < still_speed else 0.0
+	_still_for = _still_for + delta if _limbs.motion < still_speed else 0.0
 	if _still_for > still_delay:
 		_dissolve = move_toward(_dissolve, dissolve_amount, delta / 3.0)
 	else:
@@ -208,37 +132,10 @@ func _update_stillness(delta: float) -> void:
 func _push() -> void:
 	var beat: float = audio_reactor.beat if audio_reactor else 0.0
 	var fat := thickness * _feed.world_scale() * (1.0 + beat * beat_swell_amount * 0.4)
-	var a := PackedVector4Array()
-	var b := PackedVector4Array()
-	var side := PackedVector4Array()
-	var va := PackedVector3Array()
-	var vb := PackedVector3Array()
-	var share := PackedFloat32Array()   # running total of the particle shares, 0..1
-	var total := 0.0
-	for s in _segments:
-		total += s.weight
-	var sum := 0.0
-	for s in _segments:
-		sum += s.weight / total
-		a.append(Vector4(s.a.x, s.a.y, s.a.z, s.ra * fat))
-		b.append(Vector4(s.b.x, s.b.y, s.b.z, s.rb * fat))
-		side.append(Vector4(s.side.x, s.side.y, s.side.z, 1.0 if s.round else 0.0))
-		va.append(s.va)
-		vb.append(s.vb)
-		share.append(sum)
-	_uniform("u_segments", _segments.size())
-	a.resize(MAX_SEGMENTS)
-	b.resize(MAX_SEGMENTS)
-	side.resize(MAX_SEGMENTS)
-	va.resize(MAX_SEGMENTS)
-	vb.resize(MAX_SEGMENTS)
-	share.resize(MAX_SEGMENTS)
-	_uniform("u_seg_a", a)
-	_uniform("u_seg_b", b)
-	_uniform("u_seg_side", side)
-	_uniform("u_seg_va", va)
-	_uniform("u_seg_vb", vb)
-	_uniform("u_seg_share", share)
+	_uniform("u_segments", _limbs.list.size())
+	var arrays := _limbs.pack(fat)
+	for id in arrays:
+		_uniform(id, arrays[id])
 	_uniform("u_scale", _feed.world_scale())
 	_uniform("u_present", _present)
 	_uniform("u_dissolve", maxf(_dissolve, 1.0 - _present))
@@ -304,7 +201,7 @@ func streaming_status() -> String:
 	return _feed.streaming_status()
 
 func motion_status() -> String:
-	return "%.2f m/s%s" % [_motion, "  (still)" if _still_for > still_delay else ""]
+	return "%.2f m/s%s" % [_limbs.motion, "  (still)" if _still_for > still_delay else ""]
 
 func get_param_schema() -> Array:
 	return [

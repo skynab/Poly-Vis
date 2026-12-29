@@ -547,11 +547,8 @@ Presets: **Black Hole**, **Event Horizon**, **Gravity Lens**.
 fly off fast limbs, and the figure evaporates while standing still. The only type that
 uses a whole skeleton rather than single points. Not `@tool`.
 
-Each frame `_build_segments()` turns the bones from its `SkeletonFeed` into at most
-`MAX_SEGMENTS` (32, also the shader's array size) tapered capsules, parent joint → child
-joint. `THICKNESS` and `TIPS` are keyed by Motive's bone names; unknown bones get a thickness
-guessed from their length, and fingers are skipped. The across-limb axis is fixed in the
-parent bone's frame, so particles don't slide around a limb as it turns.
+Each frame `SkeletonSegments` turns the bones from its `SkeletonFeed` into tapered capsules
+for the shader.
 
 With the node at the origin and `body_scale` 1 the figure coincides with influences tracking
 the same skeleton (same `invert_x`/`invert_z` defaults); it does not support `map_to_wall`.
@@ -579,9 +576,52 @@ Transparent, so PostFX hides it and a PolyBlackHole does not bend it. `additive`
 up like light; use 0 on light backgrounds. Changing `brush_bones` clears the painting.
 Presets: **Light Painting** (with a dim PolyBody), **Smoke Signals**, **Brush Dance**.
 
+### BodyVisual (base for skeleton visuals)
+`Node3D` base of the types below: skeleton + OptiTrack settings, limbs, influences, colour and
+panel forwarding. A subclass draws with child layers in **world space** (`_add_layer` /
+`_add_copies`, `top_level`) and overrides `_build()`, `_step(delta, tracked)` and `_looks()`.
+Every number, switch and colour listed in `_looks()` is pushed each frame to all materials made
+with `_material()` as `u_<property>`, so most need no setter. `_add_figure()` adds the performer
+as a plain solid figure. Shaders include `shaders/body_common.gdshaderinc` (limbs,
+`surface_point()`, `influence_push()`, `palette()`). None are `@tool`.
+
+**To add one:** write the script + shader, add it to `VisualizationManager.BODY_VISUALS` (that
+covers spawning, saving, loading, undo and audio) and to `ParameterPanel._ADD_TYPES` with
+`"method": "add_body_visual"` and its class name as `"arg"`.
+
+- **PolyEchoes** — frozen copies peel off and drift back. A ring of `MAX_ECHOES` (48) copies in
+  one MultiMesh, each written once; the shader ages them.
+- **PolyLiquid** — raymarched metal or lava with droplets simulated on the CPU. The most
+  expensive one (about 7–10 ms at 1600×900 on the development PC). Drawn on 80×45 screen tiles
+  whose vertex stage picks the limbs (bit masks) each tile can see. Depth is per tile on purpose:
+  per-pixel `DEPTH` speckles, because the depth pre-pass and colour pass round differently.
+  Don't rely on `discard` to save work: some GPUs keep running the shader.
+- **PolyArmor** — crystal shards; one burst level per limb.
+- **PolyStarBody** — joints and drifting points as stars. The mesh has a line for every pair;
+  the vertex shader folds away the long ones, so the mesh grows with `stars`².
+- **PolyGrowth** — vines, leaves and flowers. Each limb has its own growth level and sheds above
+  `break_speed`; the shed pieces are a second set of layers drawn from the limb's last shape.
+- **PolyWings** — feathers between four arm joints per side, whose far tips are springs.
+
+### TwoBodyVisual (base for two performers)
+`BodyVisual` with a second `SkeletonFeed` (`partner_asset_id`, default 2) and `_closeness`
+(0..1, hip distance against `reach`). Shaders `#define TWO_BODIES` before the include: the
+partner's limbs are at index 32 and up. `keep_centered` holds the point between the two. The
+demo partner only appears next to the demo dancer, never next to a real performer.
+
+- **PolyBond** — lightning or threads from each listed bone to the partner's nearest one.
+- **PolyMerge** — two particle figures that swap particles and mix colours when close.
+
+### SkeletonSegments
+A skeleton as at most `MAX` (32, also the shader array size) capsules, parent joint → child
+joint, with end velocities; used by PolyBody and all BodyVisuals. `THICKNESS` and `TIPS` are
+keyed by Motive's bone names; unknown bones get a thickness guessed from their length, and
+fingers are skipped. The across-limb axis is fixed in the parent bone's frame, so nothing slides
+around a limb as it turns. Speeds above 15 m/s count as tracking jumps and become 0.
+
 ### SkeletonFeed
-`RefCounted` that supplies one performer's skeleton to a visual (PolyBody, PolyLightPaint).
-**Use it for any new skeleton visual:** create it with the visual as host, declare the
+`RefCounted` that supplies one performer's skeleton to a visual (PolyBody, PolyLightPaint,
+BodyVisual). New visuals should extend BodyVisual instead of using it directly. To use it alone: create it with the visual as host, declare the
 properties listed in `SKELETON_PROPS` / `OPTITRACK_PROPS`, put both constants in the schema,
 forward the status and button methods, and call `update(delta)` each frame. It then offers
 `poses` (bone → resolved `Transform3D`), `placement` (performer space → world), `parent_of()`,
@@ -1235,7 +1275,9 @@ Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple P
 Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
 Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
 Black Hole, Event Horizon, Gravity Lens, Body of Light, Spirit Dancer, Tunnel Dancer,
-Light Painting, Smoke Signals, Brush Dance, Arc Storm, Particle Sculpt, Kaleidoscope). Applied from the PresetBrowser. **Add every
+Light Painting, Smoke Signals, Brush Dance, Time Echoes, Liquid Chrome, Lava Dancer,
+Crystal Knight, Star Body, Overgrown, Angel Wings, Phoenix, Energy Bond, Silk Threads,
+Merging Bodies, Arc Storm, Particle Sculpt, Kaleidoscope). Applied from the PresetBrowser. **Add every
 new preset to `GROUPS` as well.** **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1257,6 +1299,9 @@ PolyBody showcases: **Body of Light** (golden, sparks), **Spirit Dancer** (smoky
 **Tunnel Dancer** (in front of a PolyTunnel).
 PolyLightPaint showcases: **Light Painting** (neon strokes around a dim dancer), **Smoke
 Signals** (soft, drifting) and **Brush Dance** (calligraphy ink on paper).
+BodyVisual showcases: **Time Echoes**, **Liquid Chrome** / **Lava Dancer**, **Crystal Knight**,
+**Star Body**, **Overgrown**, **Angel Wings** / **Phoenix** (with a PolyBody). Two performers:
+**Energy Bond** / **Silk Threads** and **Merging Bodies**.
 PolyBlackHole showcases: **Black Hole** (fiery disc among stars made of PolyParticles),
 **Event Horizon** (in a neon tunnel) and **Gravity Lens** (no disc, over slime mold).
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
@@ -1393,7 +1438,9 @@ way — `+` accelerates toward (attractor), `−` away (predator). Unlike
 ### poly_body.gdshader (particles)
 PolyBody's particles. Each picks a fixed spot on a limb from its `INDEX` (`find_spot`) and
 is held, loose (still performer) or a spark; loose and spark particles restart on the body
-when they fade. Particles never die: `lifetime` is 10 h, `explosiveness` 1. `fixed_fps` is 0
+when they fade. `disable_velocity` is set and `process()` moves the particles itself: Godot
+applies VELOCITY with the next frame's duration, which overshoots when frames are uneven
+(PolyMerge does the same). Particles never die: `lifetime` is 10 h, `explosiveness` 1. `fixed_fps` is 0
 because the default 30 would make the figure trail the performer.
 
 ### poly_light_paint.gdshader (spatial)
@@ -1735,7 +1782,7 @@ for rigid-body tracking) to a streamed asset/bone, run.
 
 ## Known limitations / future work
 
-- **PostFX erases transparent objects** (trails, plexus, arc, light painting, black hole): its quad draws
+- **PostFX erases transparent objects** (trails, plexus, arc, light painting, echoes, star body, energy bond, black hole): its quad draws
   last and repaints the screen from the opaque-only copy. They do not composite on top of
   it, despite what the PostFX notes above say.
 - Undo/redo covers parameter sliders, booleans, enums, colors, and object

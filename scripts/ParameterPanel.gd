@@ -33,6 +33,14 @@ const _ADD_TYPES := [
 	{ "label": "Black Hole",  "method": "add_black_hole" },
 	{ "label": "Body of Light", "method": "add_body" },
 	{ "label": "Light Painting", "method": "add_light_paint" },
+	{ "label": "Echoes",      "method": "add_body_visual", "arg": "PolyEchoes" },
+	{ "label": "Liquid Body", "method": "add_body_visual", "arg": "PolyLiquid" },
+	{ "label": "Crystal Armor", "method": "add_body_visual", "arg": "PolyArmor" },
+	{ "label": "Star Body",   "method": "add_body_visual", "arg": "PolyStarBody" },
+	{ "label": "Growing Body", "method": "add_body_visual", "arg": "PolyGrowth" },
+	{ "label": "Wings",       "method": "add_body_visual", "arg": "PolyWings" },
+	{ "label": "Energy Bond (2 people)", "method": "add_body_visual", "arg": "PolyBond" },
+	{ "label": "Merging Bodies (2 people)", "method": "add_body_visual", "arg": "PolyMerge" },
 	{ "label": "Influence",   "method": "add_influence" },
 ]
 
@@ -184,7 +192,8 @@ func _build_base() -> void:
 		add_opt.add_item(entry["label"])
 	add_opt.item_selected.connect(func(i: int):
 		if i > 0:
-			_manager.call(_ADD_TYPES[i - 1]["method"])
+			var entry: Dictionary = _ADD_TYPES[i - 1]
+			_manager.callv(entry["method"], [entry["arg"]] if entry.has("arg") else [])
 		add_opt.select(0))                # snap back to the header so it reads "+ Add…"
 	bar2.add_child(add_opt)
 	_btn(bar2, "Remove", "Delete the selected object  [Delete]", func(): _manager.remove_selected())
