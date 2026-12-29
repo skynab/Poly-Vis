@@ -559,6 +559,13 @@ guarded like `InfluenceController._skeleton_pos`. With the node at the origin an
 `body_scale` 1 the figure coincides with influences tracking the same skeleton (same
 `invert_x`/`invert_z` defaults); it does not support `map_to_wall`.
 
+Its **OptiTrack** panel section has the connection settings, a Connect button and the list
+of streaming skeleton IDs. The connection is app-wide (the autoload); a new figure copies
+the addresses in use. The plugin delivers no bones until `get_skeleton_assets()` has been
+called after connecting, so `_search()` repeats that every `SEARCH_INTERVAL` seconds while
+the skeleton is missing, and `OptiTrackSkeletonUtil.reconnect()` (shared with
+InfluenceObject's button) does it once after connecting.
+
 `_motion` (average joint speed, smoothed) below `still_speed` for `still_delay` seconds
 starts the dissolve. Particles are opaque, so a PolyBlackHole bends them. Influences:
 attract draws light off the body, repel pushes it away. Presets: **Body of Light**,

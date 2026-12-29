@@ -267,19 +267,8 @@ func tracked_speed_status() -> String:
 ## simply a no-op off Windows or without Motive. Invoked by the panel's action
 ## button; the dynamic call() keeps this compiling without the GDExtension present.
 func reconnect_optitrack() -> void:
-	var ot := get_node_or_null("/root/OptiTrack")
-	if ot == null:
-		return
-	if ot.has_method("set_server_address"):
-		ot.call("set_server_address", optitrack_server_ip)
-	if ot.has_method("set_client_address"):
-		ot.call("set_client_address", optitrack_client_ip)
-	if ot.has_method("set_multicast"):
-		ot.call("set_multicast", optitrack_multicast)
-	if ot.has_method("disconnect_from_motive"):
-		ot.call("disconnect_from_motive")
-	if ot.has_method("connect_to_motive"):
-		ot.call("connect_to_motive")
+	OptiTrackSkeletonUtil.reconnect(get_node_or_null("/root/OptiTrack"),
+			optitrack_server_ip, optitrack_client_ip, optitrack_multicast)
 
 ## Schema consumed by the ParameterPanel (Prompt 4.1).
 func get_param_schema() -> Array:

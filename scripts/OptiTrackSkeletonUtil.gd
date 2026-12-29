@@ -11,6 +11,29 @@ class_name OptiTrackSkeletonUtil
 
 const _MAX_CHAIN_DEPTH := 64
 
+## Apply connection settings to the OptiTrack autoload (`ot`) and (re)connect. Every call
+## is guarded, so it is harmless without the plugin. Returns whether Motive answered.
+static func reconnect(ot: Node, server: String, client: String, multicast: bool) -> bool:
+	if ot == null:
+		return false
+	for step in [["set_server_address", server], ["set_client_address", client],
+			["set_multicast", multicast], ["disconnect_from_motive"], ["connect_to_motive"]]:
+		if ot.has_method(step[0]):
+			ot.callv(step[0], step.slice(1))
+	skeleton_assets(ot)
+	return is_live(ot)
+
+static func is_live(ot: Node) -> bool:
+	return ot != null and ot.has_method("is_connected_to_motive") and ot.call("is_connected_to_motive")
+
+## Streaming skeletons, asset id -> name. Asking also makes the plugin fetch Motive's
+## asset descriptions, which it needs before it can deliver bone data, so call this after
+## connecting and again while an expected skeleton is missing.
+static func skeleton_assets(ot: Node) -> Dictionary:
+	if not is_live(ot) or not ot.has_method("get_skeleton_assets"):
+		return {}
+	return ot.call("get_skeleton_assets")
+
 ## Returns the world-space position of `bone_name`, or Vector3.ZERO if the
 ## dictionary is empty or doesn't contain that bone. Callers should already be
 ## checking `bones.has(bone_name)` before falling back to a held position, so

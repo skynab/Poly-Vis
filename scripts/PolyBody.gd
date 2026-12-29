@@ -38,6 +38,8 @@ const TIPS := {
 	"LHand": [0.17, 0.036, 0.016], "RHand": [0.17, 0.036, 0.016],
 	"LToe": [0.07, 0.032, 0.018], "RToe": [0.07, 0.032, 0.018],
 }
+## How often to ask Motive for its skeleton list again while ours is missing, seconds.
+const SEARCH_INTERVAL := 2.0
 const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 
 @export_group("Skeleton")
@@ -47,6 +49,13 @@ const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
 @export var keep_centered: bool = false
 @export var invert_x: bool = true
 @export var invert_z: bool = false
+
+@export_group("OptiTrack")
+## Connection settings, applied by reconnect_optitrack(). The connection is shared by the
+## whole app; a new figure starts from the addresses currently in use.
+@export var server_ip: String = "127.0.0.1"
+@export var client_ip: String = "127.0.0.1"
+@export var multicast: bool = true
 
 @export_group("Figure")
 @export_range(500, 60000, 500) var count: int = 20000: set = set_count
@@ -86,6 +95,7 @@ var audio_reactor: Object
 var _mat: ShaderMaterial
 var _demo_time := 0.0
 var _seen_tracked := false
+var _search_in := 0.0
 var _present := 0.0
 var _dissolve := 0.0
 var _still_for := 0.0
@@ -109,6 +119,7 @@ func _ready() -> void:
 	if colormap == null:
 		colormap = GradientColormap.create(GradientColormap.Preset.SUNSET)
 	emitting = true
+	_read_connection()
 
 ## An eight-sided dot; sparks stretch it along Y. Solid, so a PolyBlackHole can bend it.
 func _make_dot() -> Mesh:
@@ -133,6 +144,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or delta <= 0.0:
 		return
 	_demo_time = fposmod(_demo_time + delta, DemoDancer.LOOP)
+	_search(delta)
 	var bones := _bones()
 	if bones.is_empty():
 		_present = move_toward(_present, 0.0, delta / 1.5)   # fade out where it stood
@@ -158,6 +170,35 @@ func _bones() -> Dictionary:
 	if source == Source.DEMO or (source == Source.AUTO and not _seen_tracked):
 		return DemoDancer.pose(_demo_time)
 	return {}
+
+func _optitrack() -> Node:
+	return get_node_or_null("/root/OptiTrack")
+
+func _read_connection() -> void:
+	var ot := _optitrack()
+	if ot == null or not ot.has_method("get_server_address"):
+		return
+	var server: String = ot.call("get_server_address")
+	if server != "":
+		server_ip = server
+		client_ip = ot.call("get_client_address")
+		multicast = ot.call("get_multicast")
+
+## Panel button: apply the settings above, (re)connect and refresh the skeleton list.
+func reconnect_optitrack() -> void:
+	OptiTrackSkeletonUtil.reconnect(_optitrack(),
+			server_ip, client_ip, multicast)
+
+## Refresh the skeleton list while ours is missing, so a performer who is added in Motive
+## (or a connection made) after launch is picked up.
+func _search(delta: float) -> void:
+	if source == Source.DEMO or not _tracked_bones().is_empty():
+		_search_in = 0.0
+		return
+	_search_in -= delta
+	if _search_in <= 0.0:
+		_search_in = SEARCH_INTERVAL
+		OptiTrackSkeletonUtil.skeleton_assets(_optitrack())
 
 ## Guarded like InfluenceController._skeleton_pos: {} without the plugin, a connection or
 ## the asset.
@@ -362,6 +403,25 @@ func source_status() -> String:
 	return "Skeleton %d lost" % skeleton_asset_id if _seen_tracked \
 			else "Waiting for skeleton %d" % skeleton_asset_id
 
+func connection_status() -> String:
+	var ot := _optitrack()
+	if ot == null or not ot.has_method("is_connected_to_motive"):
+		return "Plugin unavailable"
+	return "Connected to Motive" if OptiTrackSkeletonUtil.is_live(ot) else "Not connected"
+
+func streaming_status() -> String:
+	if not OptiTrackSkeletonUtil.is_live(_optitrack()):
+		return "—"
+	var assets := OptiTrackSkeletonUtil.skeleton_assets(_optitrack())
+	if assets.is_empty():
+		return "None"
+	var ids := assets.keys()
+	ids.sort()
+	var lines := PackedStringArray()
+	for id in ids:
+		lines.append("%s: %s%s" % [id, assets[id], "  (selected)" if int(id) == skeleton_asset_id else ""])
+	return "\n".join(lines)
+
 func motion_status() -> String:
 	return "%.2f m/s%s" % [_motion, "  (still)" if _still_for > still_delay else ""]
 
@@ -372,13 +432,23 @@ func get_param_schema() -> Array:
 			{"name": "source", "type": "enum", "options": ["Auto", "Tracked Only", "Demo Dancer"],
 				"hint": "Auto shows the demo dancer until a real skeleton streams in"},
 			{"name": "skeleton_asset_id", "type": "int_field", "min": 0, "max": 9999, "step": 1,
-				"hint": "Motive asset ID of the performer"},
+				"hint": "Motive asset ID of the performer (see Streaming under OptiTrack)"},
 			{"name": "body_scale", "type": "float", "min": 0.2, "max": 5.0, "step": 0.05,
 				"hint": "1 = life size"},
 			{"name": "keep_centered", "type": "bool",
 				"hint": "Hold the figure in place while the performer walks around"},
 			{"name": "invert_x", "type": "bool", "hint": "Mirror left/right"},
 			{"name": "invert_z", "type": "bool", "hint": "Mirror front/back"},
+		]},
+		{"title": "OptiTrack", "props": [
+			{"name": "connection_status", "type": "status", "label": "Status"},
+			{"name": "streaming_status", "type": "status", "label": "Streaming", "interval": 2.0,
+				"hint": "Skeletons Motive is streaming, as ID: name"},
+			{"name": "server_ip", "type": "string", "hint": "Motive host IP"},
+			{"name": "client_ip", "type": "string", "hint": "Local interface IP"},
+			{"name": "multicast", "type": "bool", "hint": "On = multicast, off = unicast"},
+			{"name": "reconnect_optitrack", "type": "action", "label": "Connect / Reconnect",
+				"hint": "Apply these settings, connect to Motive and refresh the skeleton list. Shared by the whole app"},
 		]},
 		{"title": "Figure", "props": [
 			{"name": "count", "type": "int", "min": 500, "max": 60000, "step": 500,
