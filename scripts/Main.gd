@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 ## Load a full composition (a built-in preset or a saved file), gliding the
 ## camera framing, background, and any *surviving* object params from their
 ## current values to the loaded ones over scene_env.transition_duration. The
-## ParameterPanel routes its preset dropdown / Load button through here.
+## ParameterPanel routes its preset browser / Load button through here.
 ##
 ## Robustness contract:
 ##   - Object add/remove is always instant — CompositionIO.apply rebuilds the

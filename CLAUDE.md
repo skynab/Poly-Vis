@@ -860,6 +860,12 @@ clamped to the rect bounds so it bleeds into the image's transparent padding.
 NOTE: the enum is `LogoCorner`, not `Corner` — `Corner` is a Godot built-in enum
 and shadowing it is a parse error.
 
+### PresetBrowser
+`PopupPanel` behind the panel's **Presets…** button: all presets grouped by theme
+(`BuiltInPresets.GROUPS`), with a search box matching preset and group names. It stays open
+after a pick so presets can be tried in a row; Esc or a click outside closes it. Presets
+missing from `GROUPS` appear under "More". Emits `picked(preset_name)`.
+
 ### CompositionIO
 Stateless serializer. `serialize(manager, camera, scene=null, hud=null,
 gizmo=null, wall=null, audio=null, influence_ctrl=null, postfx=null,
@@ -884,7 +890,7 @@ already frees any influences a previous auto-bind session spawned.
 
 `apply` always sets the final state instantly; the *animated* preset/composition
 glide is layered on top by `Main.apply_composition` (see below), which the panel
-routes both the preset dropdown and the Load button through. CompositionIO itself
+routes both the preset browser and the Load button through. CompositionIO itself
 stays stateless and has no knowledge of the tween.
 
 RenderScale is intentionally **not** a CompositionIO module — it's a machine
@@ -1229,8 +1235,8 @@ Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple P
 Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
 Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
 Black Hole, Event Horizon, Gravity Lens, Body of Light, Spirit Dancer, Tunnel Dancer,
-Light Painting, Smoke Signals, Brush Dance, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
-panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
+Light Painting, Smoke Signals, Brush Dance, Arc Storm, Particle Sculpt, Kaleidoscope). Applied from the PresetBrowser. **Add every
+new preset to `GROUPS` as well.** **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
 spinning 8-way mandala). **Constellation** is the PolyPlexus showcase: a

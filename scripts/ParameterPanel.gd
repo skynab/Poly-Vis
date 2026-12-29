@@ -67,6 +67,7 @@ var _obj_selector: OptionButton
 var _object_host: VBoxContainer
 var _status_label: Label
 var _rec_button: Button
+var _presets: PresetBrowser
 var _save_dlg: FileDialog
 var _load_dlg: FileDialog
 var _built := false
@@ -191,14 +192,11 @@ func _build_base() -> void:
 	# IO toolbar: presets | save | load | duplicate
 	var io_bar := HBoxContainer.new()
 	_panel_body.add_child(io_bar)
-	var preset_opt := OptionButton.new()
-	preset_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	preset_opt.tooltip_text = "Load a built-in preset composition"
-	preset_opt.add_item("Presets…")
-	for pname in BuiltInPresets.PRESETS:
-		preset_opt.add_item(pname)
-	preset_opt.item_selected.connect(_on_preset_selected)
-	io_bar.add_child(preset_opt)
+	_presets = PresetBrowser.new()
+	_presets.picked.connect(_on_preset_picked)
+	add_child(_presets)
+	_btn(io_bar, "Presets…", "Browse and search the built-in presets",
+		func(): _presets.open_beside(self))
 	_btn(io_bar, "Save", "Save composition to a JSON file  [Ctrl+S]", func(): _open_save())
 	_btn(io_bar, "Load", "Load composition from a JSON file", func(): _open_load())
 	_btn(io_bar, "Dup",  "Duplicate selected object  [Ctrl+D]", func(): duplicate_selected())
@@ -399,13 +397,9 @@ func show_object(obj: Node3D) -> void:
 # ---------------------------------------------------------------------------
 # IO actions (some are public for InputManager)
 # ---------------------------------------------------------------------------
-func _on_preset_selected(idx: int) -> void:
-	if idx == 0:
-		return
-	var names := BuiltInPresets.PRESETS.keys()
-	var data: Dictionary = BuiltInPresets.PRESETS[names[idx - 1]]
-	_apply_composition(data)
-	_show_status("Loaded preset: " + names[idx - 1])
+func _on_preset_picked(preset: String) -> void:
+	_apply_composition(BuiltInPresets.PRESETS[preset])
+	_show_status("Loaded preset: " + preset)
 
 ## Route a full-composition load through Main's animated transition (camera +
 ## background + surviving params glide over scene.transition_duration). Falls
@@ -438,6 +432,7 @@ func _do_load(path: String) -> void:
 		_show_status("Load failed: empty or invalid file")
 		return
 	_apply_composition(data)
+	_presets.clear_current()
 	_show_status("Loaded: " + path.get_file())
 
 func duplicate_selected() -> void:

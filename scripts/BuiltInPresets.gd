@@ -8,6 +8,25 @@
 ##                                       PURPLE_YELLOW=3 GREEN_TEAL=4
 class_name BuiltInPresets
 
+## How PresetBrowser arranges the presets. Add new presets here too; any that are missing
+## show up under "More".
+const GROUPS := {
+	"Body & Dance": ["Body of Light", "Spirit Dancer", "Tunnel Dancer", "Light Painting",
+		"Smoke Signals", "Brush Dance"],
+	"Low-Poly Forms": ["Default", "Crystal Lattice", "Void Sphere", "Petal Storm", "Lava Flow",
+		"Shatter", "Cinematic"],
+	"Cloth & Grass": ["Draped Silk", "Sculpted Drape", "Glacier Drape", "Dune Drape", "Wildgrass"],
+	"Particles & Rain": ["Neon Rain", "Muted Rain", "Aurora", "Ember Haze", "Drifting Nebula",
+		"Particle Sculpt", "Kaleidoscope", "Murmuration"],
+	"Lines & Light": ["Ribbon Chase", "Comet Swarm", "Constellation", "Arc Storm", "Signal Wall"],
+	"Fluid & Ink": ["Ink Flow", "Sumi Ink", "Ink Mandala", "Dye Pool", "Ripple Pool",
+		"Merging Blobs", "Lava Lamp"],
+	"Slime Mold": ["Slime Mold", "Rival Colonies", "Frost Veins"],
+	"Tunnels": ["Neon Tunnel", "Fractal Corridor", "Bone Cathedral", "Warp Swarm"],
+	"Black Holes": ["Black Hole", "Event Horizon", "Gravity Lens"],
+	"Sound Reactive": ["Music Sphere", "Mic Pulse", "Beat Tunnel"],
+}
+
 const PRESETS: Dictionary = {
 	"Default": {
 		"version": 1,
