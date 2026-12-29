@@ -31,6 +31,7 @@ const _ADD_TYPES := [
 	{ "label": "Slime Mold",  "method": "add_physarum" },
 	{ "label": "Tunnel",      "method": "add_tunnel" },
 	{ "label": "Black Hole",  "method": "add_black_hole" },
+	{ "label": "Body of Light", "method": "add_body" },
 	{ "label": "Influence",   "method": "add_influence" },
 ]
 

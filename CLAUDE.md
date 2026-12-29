@@ -55,7 +55,7 @@ Adds come in two flavors. The **undo-free primitives** `spawn_mesh()`,
 `spawn_particles()`, `spawn_cloth()`, `spawn_trails()`, `spawn_metaballs()`,
 `spawn_strands()`, `spawn_boids()`, `spawn_voronoi()`, `spawn_lightfield()`,
 `spawn_ink()`, `spawn_physarum()`, `spawn_tunnel()`,
-`spawn_black_hole()`,
+`spawn_black_hole()`, `spawn_body()`,
 `spawn_influence(select_after=true)` register
 an object without
 touching undo history — used by CompositionIO (load / preset / duplicate) and
@@ -63,7 +63,7 @@ InfluenceController's auto-bind, where a batch appears without meaning a user
 "add". The **user-facing** `add_mesh()` / `add_particles()` / `add_cloth()` /
 `add_trails()` / `add_metaballs()` / `add_strands()` / `add_boids()` /
 `add_voronoi()` / `add_lightfield()` / `add_ink()` / `add_physarum()` / `add_tunnel()` /
-`add_black_hole()` / `add_influence(select_after=true)` wrap the
+`add_black_hole()` / `add_body()` / `add_influence(select_after=true)` wrap the
 matching primitive and, when `undo` is set, record a single undo step via
 `_record_add()` (see UndoHistory). `spawn_influence(false)` /
 `add_influence(false)` skip the normal select-on-add so a silent auto-spawn
@@ -541,6 +541,35 @@ position still saves. Other influences act on the disc: attract heats it in thei
 repel blows a gap. `beat_flare_amount` uses the `audio_reactor` wired in `_register`. All
 uniforms are pushed every frame by `_push()`, so there are no setters. Not `@tool`.
 Presets: **Black Hole**, **Event Horizon**, **Gravity Lens**.
+
+### PolyBody
+`GPUParticles3D` drawing a **performer's OptiTrack skeleton as a figure of light**: sparks
+fly off fast limbs, and the figure evaporates while standing still. The only type that
+uses a whole skeleton rather than single points. Not `@tool`.
+
+`_process` reads the bones, resolves them to world space once (`_resolve`), and reduces
+them to at most `MAX_SEGMENTS` (32, also the shader's array size) tapered capsules, parent
+joint → child joint. `THICKNESS` and `TIPS` are keyed by Motive's bone names; unknown bones
+get a thickness guessed from their length, and fingers are skipped. The across-limb axis is
+fixed in the parent bone's frame, so particles don't slide around a limb as it turns.
+
+`source`: **Auto** shows `DemoDancer` until a real skeleton has streamed once, and never
+goes back to it — a performer who drops out of tracking dissolves instead. Reads are
+guarded like `InfluenceController._skeleton_pos`. With the node at the origin and
+`body_scale` 1 the figure coincides with influences tracking the same skeleton (same
+`invert_x`/`invert_z` defaults); it does not support `map_to_wall`.
+
+`_motion` (average joint speed, smoothed) below `still_speed` for `still_delay` seconds
+starts the dissolve. Particles are opaque, so a PolyBlackHole bends them. Influences:
+attract draws light off the body, repel pushes it away. Presets: **Body of Light**,
+**Spirit Dancer**, **Tunnel Dancer** — each tilts the node to face the default camera and
+offsets it so mid-body sits on the plane the cursor influence moves in.
+
+### DemoDancer
+Static-only looping dance returned in the exact format of
+`OptiTrack.get_skeleton_bone_data()`, so it exercises the same code as a real performer and
+can stand in for Motive in tests (add a node named `OptiTrack` that returns `pose(t)`).
+Every rate is a whole number of cycles per `LOOP`, so it repeats without a jump.
 
 ### OrbitCamera
 Right-drag orbits (yaw/pitch), middle-drag pans the target point, scroll wheel
@@ -1168,7 +1197,8 @@ Wildgrass, Shatter, Signal Wall, Comet Swarm, Lava Lamp, Music Sphere, Mic
 Pulse, Cinematic, Ember Haze, Drifting Nebula, Constellation, Dye Pool, Ripple Pool,
 Ink Flow, Slime Mold, Neon Tunnel, Fractal Corridor, Sumi Ink,
 Ink Mandala, Rival Colonies, Frost Veins, Bone Cathedral, Warp Swarm, Beat Tunnel,
-Black Hole, Event Horizon, Gravity Lens, Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
+Black Hole, Event Horizon, Gravity Lens, Body of Light, Spirit Dancer, Tunnel Dancer,
+Arc Storm, Particle Sculpt, Kaleidoscope). Applied by the preset dropdown in the
 panel. **Particle Sculpt** demos PolyParticles' morph (a cloud homing onto a
 procedural torus with tube trails, carved by a hidden follow-mouse repel influence);
 **Kaleidoscope** demos the PostFX kaleidoscope (a particle field folded into a
@@ -1186,6 +1216,8 @@ Variations on those three types: **Sumi Ink** (black ink on light paper), **Ink
 Mandala** (ink + PostFX kaleidoscope), **Rival Colonies** (three slime species),
 **Frost Veins** (fine icy web, cursor is poison), **Bone Cathedral** (Organic tunnel),
 **Warp Swarm** (PolyBoids flying inside a tunnel) and **Beat Tunnel** (audio-reactive).
+PolyBody showcases: **Body of Light** (golden, sparks), **Spirit Dancer** (smoky ghost) and
+**Tunnel Dancer** (in front of a PolyTunnel).
 PolyBlackHole showcases: **Black Hole** (fiery disc among stars made of PolyParticles),
 **Event Horizon** (in a neon tunnel) and **Gravity Lens** (no disc, over slime mold).
 **Arc Storm** is the PolyArc showcase: crackling lightning between three hidden
@@ -1318,6 +1350,12 @@ added to VELOCITY and clamped to `u_max_speed` (with `u_drag` damping and
 way — `+` accelerates toward (attractor), `−` away (predator). Unlike
 `particle_flow`'s Z-spin, the TRANSFORM basis is rebuilt each frame with the mesh's
 `+Y` axis along VELOCITY so elongated shapes point where the boid is heading.
+
+### poly_body.gdshader (particles)
+PolyBody's particles. Each picks a fixed spot on a limb from its `INDEX` (`find_spot`) and
+is held, loose (still performer) or a spark; loose and spark particles restart on the body
+when they fade. Particles never die: `lifetime` is 10 h, `explosiveness` 1. `fixed_fps` is 0
+because the default 30 would make the figure trail the performer.
 
 ### polycloth.gdshader (spatial)
 PolyCloth's surface shader. Shares the colormap / posterize / contrast /

@@ -2556,6 +2556,168 @@ const PRESETS: Dictionary = {
 
 	# --- end black hole ---
 
+	# --- Body of light ---
+	# PolyBody showcase: a golden figure that throws sparks off fast limbs and evaporates
+	# while still. Shows a demo dancer until OptiTrack skeleton 1 streams.
+	"Body of Light": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBody",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.4, 0.75, 1.0], "colors": [[0.35, 0.06, 0.02, 1.0], [0.95, 0.4, 0.08, 1.0], [1.0, 0.75, 0.35, 1.0], [1.0, 0.97, 0.88, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.9, 0.7, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.008, 0.012, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.6
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyBody as a ghost: loose, smoky light that rises off the body.
+	"Spirit Dancer": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyBody",
+				"position": [0.528, -2.101, 0.772],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.5,
+					"keep_centered": true,
+					"flutter": 0.8,
+					"fill": 0.6,
+					"rim_light": 0.9,
+					"count": 24000,
+					"spark_amount": 4.0,
+					"spark_speed": 0.8,
+					"spark_life": 2.2,
+					"spark_gravity": -0.6,
+					"spark_stretch": 0.08,
+					"spark_brightness": 1.4,
+					"dissolve_amount": 1.0,
+					"still_delay": 0.5,
+					"drift": 0.6,
+					"reform_speed": 3.0,
+					"brightness": 1.1,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.45, 0.8, 1.0], "colors": [[0.05, 0.12, 0.5, 1.0], [0.15, 0.55, 1.0, 1.0], [0.55, 0.95, 1.0, 1.0], [0.95, 0.9, 1.0, 1.0]]}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 0,
+					"radius": 1.2,
+					"strength": 4.0,
+					"influence_color": [0.8, 0.6, 1.0, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.005, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.7
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# PolyBody in front of a PolyTunnel, which it seems to dance through.
+	"Tunnel Dancer": {
+		"version": 1,
+		"objects": [
+			{
+				"type": "PolyTunnel",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"style": 0,
+					"curve": 0.5,
+					"twist": 0.06,
+					"view_distance": 26.0,
+					"quality": 56,
+					"sharpness": 0.4,
+					"speed": 4.0,
+					"spin": 3.0,
+					"influence_response": 0.0,
+					"colormap": {"preset": 0, "offsets": [0.0, 0.5, 1.0], "colors": [[0.05, 0.02, 0.25, 1.0], [0.25, 0.05, 0.7, 1.0], [0.0, 0.45, 0.8, 1.0]]},
+					"color_speed": 0.05,
+					"glow": 0.6,
+					"brightness": 0.7
+				}
+			},
+			{
+				"type": "PolyBody",
+				"position": [0.459, -1.827, 0.671],
+				"rotation": [-24.0, 34.377, 0.0],
+				"params": {
+					"source": 0,
+					"body_scale": 2.2,
+					"keep_centered": true,
+					"count": 16000,
+					"brightness": 2.0,
+					"spark_amount": 4.0,
+					"spark_gravity": 0.0,
+					"colormap": {"preset": 7, "offsets": [], "colors": []}
+				}
+			},
+			{
+				"type": "Influence",
+				"position": [0.0, 0.0, 0.0],
+				"params": {
+					"enabled": true,
+					"mode": 1,
+					"radius": 0.9,
+					"strength": 4.0,
+					"influence_color": [1.0, 0.8, 0.9, 1.0],
+					"follow_mouse": true,
+					"show_visual": false
+				}
+			}
+		],
+		"scene": {
+			"bg_color": [0.01, 0.01, 0.03, 1.0],
+			"bloom_enabled": true,
+			"bloom_intensity": 0.5
+		},
+		"camera": {
+			"target": [0.0, 0.0, 0.0],
+			"distance": 5.0
+		}
+	},
+
+	# --- end body of light ---
+
 	# PolyArc showcase: crackling lightning between three (hidden) influences over a
 	# near-black room with strong bloom. Two static anchors keep a bolt arcing across
 	# the bottom; the third follows the mouse, so a triangle of lightning re-forms and

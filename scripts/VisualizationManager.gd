@@ -41,6 +41,7 @@ func is_managed(node: Node) -> bool:
 		or node is PolyPlexus or node is PolyFluid or node is PolyRipple \
 		or node is PolyArc or node is PolyInk \
 		or node is PolyPhysarum or node is PolyTunnel or node is PolyBlackHole \
+		or node is PolyBody \
 		or node is InfluenceObject
 
 # --- undo-free spawn primitives --------------------------------------------
@@ -97,6 +98,9 @@ func spawn_tunnel() -> Node3D:
 
 func spawn_black_hole() -> Node3D:
 	return _register(PolyBlackHole.new())
+
+func spawn_body() -> Node3D:
+	return _register(PolyBody.new())
 
 ## `select_after` is false for influences spawned silently by
 ## InfluenceController's auto-bind (so a newly-streamed rigid body doesn't
@@ -161,6 +165,9 @@ func add_tunnel() -> Node3D:
 func add_black_hole() -> Node3D:
 	return _record_add(spawn_black_hole())
 
+func add_body() -> Node3D:
+	return _record_add(spawn_body())
+
 func add_influence(select_after: bool = true) -> Node3D:
 	return _record_add(spawn_influence(select_after))
 
@@ -175,7 +182,8 @@ func _register(obj: Node3D, select_after: bool = true) -> Node3D:
 	# Offset each new object so they don't stack on the origin.
 	obj.position = Vector3(float(objects.size()) * 3.5, 0.0, 0.0)
 	if (obj is PolyParticles or obj is PolyBoids or obj is PolyMetaballs \
-			or obj is PolyTunnel or obj is PolyBlackHole) and audio_reactor:
+			or obj is PolyTunnel or obj is PolyBlackHole \
+			or obj is PolyBody) and audio_reactor:
 		obj.audio_reactor = audio_reactor
 	add_child(obj)
 	objects.append(obj)
@@ -219,6 +227,8 @@ func _type_label(obj: Node) -> String:
 		return "PolyTunnel"
 	if obj is PolyBlackHole:
 		return "PolyBlackHole"
+	if obj is PolyBody:
+		return "PolyBody"
 	if obj is InfluenceObject:
 		return "Influence"
 	return "Object"
